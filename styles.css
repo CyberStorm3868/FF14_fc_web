@@ -58,6 +58,7 @@ section { margin-bottom: 3.5rem; }
 .raid-item { background: var(--bg-hover); border-left: 3px solid var(--accent); padding: .4rem .5rem; border-radius: 4px; margin-bottom: .4rem; font-size: .8rem; overflow-wrap: anywhere; }
 .raid-item.formed { border-left-color: #10b981; }
 .raid-item.recruiting { border-left-color: #f59e0b; }
+.raid-item.pf-recruiting { border-left-color: #60a5fa; }
 .raid-item.cancelled { border-left-color: #9ca3af; }
 .raid-title { font-weight: 600; color: #fff; display: block; }
 .raid-meta { color: var(--text-muted); font-size: .75rem; display: block; margin-top: 2px; }
@@ -164,3 +165,15 @@ select { width: min(100%, 400px); }
 .guide-macro-meta { flex: 1 1 110px; min-width: 0; }
 .guide-macro-card .guide-note { margin: .6rem 0 0; }
 @media (max-width: 450px) { .guide-field { flex: 1 1 100%; } .guide-viewer { padding: .85rem; } }
+
+/* 同步編成：保留原排程備註及狀態，八人明細可收合。 */
+.save-btn { color: #fff; background: #047857; border: 1px solid #10b981; padding: .45rem .95rem; border-radius: 6px; font-size: .88rem; font-weight: 600; }
+.save-btn:not(:disabled):hover { background: #059669; }
+#party-publish-hint { margin-bottom: .3rem; }
+.raid-party { margin-top: .35rem; border-top: 1px solid var(--border); padding-top: .35rem; }
+.raid-party summary { cursor: pointer; font-weight: 600; }
+.raid-party-full { color: var(--healer); }
+.raid-party-open { color: var(--ranged); }
+.raid-party-pf { color: #93c5fd; }
+.raid-party-list { list-style: none; margin: .3rem 0 0; color: var(--text-muted); font-size: .73rem; }
+.raid-party-list li + li { margin-top: .15rem; }

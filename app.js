@@ -19,6 +19,18 @@ const ROLE_TYPES = [
 // 設成新工作表的發布 CSV 網址後，網站即讀取 Google 試算表。
 const GUIDE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=1774932896&single=true&output=csv';
 const GUIDE_TEMPLATE_URL = 'guides.csv';
+// 完成 Apps Script 部署後，貼上以 /exec 結尾的網址。空白時不開放寫入。
+const RL_WRITEBACK_URL = 'https://script.google.com/macros/s/AKfycbxk9IsmApLJMDaIWk3kaX2eqMtzgxarR7bx7HkpKfMOw-weByVBjwZ6S3_xyKN-/exec';
+const ROSTER_COLUMN_NAMES = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const RAID_MANUAL_STATES = new Map([
+  ['招募中',{className:'recruiting',prefix:'🔥 '}],
+  ['野團招募中',{className:'pf-recruiting',prefix:'🔎 '}],
+  ['已成團',{className:'formed',prefix:'✅ '}],
+  ['已排程',{className:'',prefix:'📅 '}],
+  ['待定',{className:'',prefix:'🕓 '}],
+  ['暫停',{className:'cancelled',prefix:'⏸️ '}],
+  ['取消',{className:'cancelled',prefix:'⏸️ '}]
+]);
 
 // 【共用工具】
 const byId = id => document.getElementById(id);
@@ -123,20 +135,40 @@ function formatTime(value) {
 function timeSortValue(time) {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '99:99';
 }
-function classifyRaidStatus(status) {
+function classifyRaidStatus(status, party, manualStatus) {
+  // RL 明確選的狀態優先於任何備註與人數；未指定或自動時沿用原規則。
+  if (RAID_MANUAL_STATES.has(manualStatus)) return RAID_MANUAL_STATES.get(manualStatus);
   const text = String(status || '');
   if (/取消|延期|延後|暫停|停止|不出團|無法成團|不成團/.test(text)) return { className: 'cancelled', prefix: '⏸️ ' };
+  // 已有實際編成時，以八個位置的缺額為準，不受「已排程」或舊招募備註影響。
+  // 取消／暫停優先；舊排程尚未有任何編成資料時保留原本備註判斷。
+  if (Array.isArray(party) && party.length === ROSTER_COLUMN_NAMES.length && party.some(Boolean)) {
+    return party.every(Boolean) ? { className: 'formed', prefix: '✅ ' } : { className: 'recruiting', prefix: '🔥 ' };
+  }
   if (/缺|未滿|不滿|未成團|未滿團|招募|候補未滿/.test(text)) return { className: 'recruiting', prefix: '🔥 ' };
   if (/^(滿|滿員|滿團|已滿|已滿團|已滿員)$/.test(text.trim()) || /已成團|成團|正常出團|^正常$/.test(text)) return { className: 'formed', prefix: '✅ ' };
   return { className: '', prefix: '' };
 }
-function parseRaidRows(rows) {
+function parseRaidRows(rows, header = []) {
+  // 僅辨識完整且不重複的八個位置欄位；舊排程維持完全相容。
+  const columns = ROSTER_COLUMN_NAMES.map(slot => header.indexOf(slot));
+  const hasRoster = columns.every((index, i) => index >= 5 && header.lastIndexOf(ROSTER_COLUMN_NAMES[i]) === index);
+  const statusColumn=header.indexOf('出團狀態');
+  const hasStatus=statusColumn>=5&&header.lastIndexOf('出團狀態')===statusColumn;
   const raids = [];
   let skipped = 0;
   for (const row of rows) {
     const date = normalizeDate(row[0]);
     if (!date || !row[2]) { skipped++; continue; }
-    raids.push({ date, time: formatTime(row[1]), dungeon: row[2], missing: row[3] || '招募中', rl: row[4] || '未指定' });
+    const manualStatus=hasStatus?String(row[statusColumn]||'').trim():'';
+    const isManual=RAID_MANUAL_STATES.has(manualStatus);
+    const raid = { date, time: formatTime(row[1]), dungeon: row[2], missing: row[3] || (isManual?'':'招募中'), rl: row[4] || '未指定' };
+    if(isManual)raid.manualStatus=manualStatus;
+    if (hasRoster) {
+      const members = columns.map(index => String(row[index] || '').trim());
+      if (members.some(Boolean)) { raid.party = members; if (!row[3]) raid.missing = ''; }
+    }
+    raids.push(raid);
   }
   raids.sort((a, b) => a.date.localeCompare(b.date) || timeSortValue(a.time).localeCompare(timeSortValue(b.time)));
   return { raids, skipped };
@@ -172,10 +204,24 @@ function renderCalendarUI(raids, today = todayInFCZone(), anchor = today, pageIn
     dayBox.append(header);
     for (const raid of raidsByDate.get(key) || []) {
       visibleRaids++;
-      const status = classifyRaidStatus(raid.missing);
+      const status = classifyRaidStatus(raid.missing, raid.party, raid.manualStatus);
       const item = createEl('div', `raid-item ${status.className}`.trim());
       item.append(createEl('span', 'raid-title', `${status.prefix}${raid.time ? `[${raid.time}] ` : ''}${raid.dungeon}`));
-      item.append(createEl('span', 'raid-meta', `${raid.missing} · RL: ${raid.rl}`));
+      const label=raid.manualStatus||(raid.party?(status.className==='formed'?'已成團':status.className==='recruiting'?'招募中':''):'');
+      const meta=[label,raid.missing!==label?raid.missing:'',`RL: ${raid.rl}`].filter(Boolean).join(' · ');
+      item.append(createEl('span', 'raid-meta', meta));
+      if (raid.party) {
+        const count = raid.party.filter(Boolean).length;
+        const details = createEl('details', 'raid-party');
+        const summaryClass = status.className === 'formed' ? 'raid-party-full' : status.className === 'recruiting' ? 'raid-party-open' : status.className === 'pf-recruiting' ? 'raid-party-pf' : '';
+        details.append(createEl('summary', summaryClass, `編成 ${count}/8 人${count < 8 ? ` · 缺 ${8 - count} 人` : ''}`));
+        const list = createEl('ul', 'raid-party-list');
+        for (let i = 0; i < ROSTER_COLUMN_NAMES.length; i++) {
+          list.append(createEl('li', '', `${ROSTER_COLUMN_NAMES[i]}：${raid.party[i] || '招募中'}`));
+        }
+        details.append(list);
+        item.append(details);
+      }
       dayBox.append(item);
     }
     frag.append(dayBox);
@@ -220,7 +266,8 @@ async function initCalendar() {
   setStatus(status, '正在載入出團排程…');
   grid.replaceChildren();
   try {
-    const { raids, skipped } = parseRaidRows(await fetchCSV(RAID_CSV_URL, 5));
+    const [header, ...rows] = await fetchCSV(RAID_CSV_URL, 5, {keepHeader:true});
+    const { raids, skipped } = parseRaidRows(rows, header);
     if (!raids.length && skipped) throw new Error('排程資料格式無法辨識');
     calendarData = { raids, skipped };
     calendarAnchor = todayInFCZone();
@@ -347,7 +394,7 @@ async function initRoles() {
   }
 }
 
-// 【RL 組隊】本機草稿；不寫入 Google 試算表、不修改排程。
+// 【RL 組隊】本機草稿；由已登入的 RL 在 Apps Script 確認頁寫入，不修改出團時間。
 const PARTY_STORAGE_KEY = 'ff14-fc-web:party:v1';
 const PARTY_SLOTS = [
   { id: 'MT', role: '坦克' }, { id: 'ST', role: '坦克' },
@@ -448,10 +495,27 @@ function savePartyDraft() {
   catch { partyStorageAvailable = false; return false; }
 }
 function partyFeedback(message, error = false) {
-  const suffix = partyStorageAvailable ? '（僅儲存於目前瀏覽器，不會修改試算表。）' : '（瀏覽器無法儲存草稿，重整後可能遺失。）';
+  const suffix = partyStorageAvailable ? '（目前修改的是本機草稿，尚未寫回試算表。）' : '（瀏覽器無法儲存草稿，重整後可能遺失。）';
   setStatus(byId('party-status'), `${message}${suffix}`, error);
 }
+function buildRlWritebackUrl(draft, deployment = RL_WRITEBACK_URL) {
+  // 僅接受 Google 正式部署網址；草稿以 URL fragment 傳遞，不需要公開寫入 API。
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(deployment)) return '';
+  const assignments = ROSTER_COLUMN_NAMES.map(slot => String(draft.assignments[slot] || ''));
+  // 空草稿仍可開啟確認頁，只修改既有場次狀態及備註。
+  return deployment + '#' + encodeURIComponent(JSON.stringify({raid: draft.raid, assignments}));
+}
+function renderRlWriteback() {
+  const button = byId('party-publish'), message = byId('party-publish-hint');
+  if (!button || !message) return;
+  const configured = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(RL_WRITEBACK_URL);
+  button.disabled = !configured || rosterMembers === null || !buildRlWritebackUrl(partyDraft);
+  message.textContent = configured
+    ? '將開啟 Google 授權確認頁。可更新名單、狀態與備註，或新增出團場次；確認後才寫入試算表。'
+    : '尚未設定 Apps Script 部署網址，目前仍可正常編成及複製訊息。';
+}
 function renderPartySummary() {
+  renderRlWriteback();
   if (rosterMembers === null) {
     byId('party-count').textContent = '— / 8';
     byId('party-progress').value = 0;
@@ -566,6 +630,13 @@ function initParty() {
     renderParty();
     renderMemberResults();
     partyFeedback('已清空所有隊伍位置，保留副本名稱及 D2 優先職能。');
+  });
+  byId('party-publish')?.addEventListener('click', () => {
+    if (rosterMembers === null) return;
+    const url = buildRlWritebackUrl(partyDraft);
+    if (!url) return;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setStatus(byId('party-status'), '請在新分頁確認場次與編成。只有 Google 確認頁顯示成功才表示已寫入。若未開啟，請允許彈出視窗。');
   });
   byId('party-copy').addEventListener('click', async () => {
     if (rosterMembers === null) return;

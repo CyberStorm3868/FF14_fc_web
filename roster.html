@@ -55,10 +55,12 @@
         <div class="party-grid" id="party-grid" aria-busy="true"></div>
         <p class="section-sub party-missing" id="party-missing" role="status">正在載入可選成員…</p>
         <div class="party-actions">
+          <button type="button" id="party-publish" class="save-btn" disabled>儲存編成至試算表</button>
           <button type="button" id="party-copy" class="purple-btn" disabled>複製 Discord 揪團訊息</button>
           <button type="button" id="party-reset" class="outline-btn" disabled>清空隊伍</button>
         </div>
-        <p class="section-sub" id="party-status" role="status">編成資料只供本機草稿使用，不會修改試算表。</p>
+        <p class="section-sub" id="party-publish-hint">尚未設定寫回功能。</p>
+        <p class="section-sub" id="party-status" role="status">編成資料暫存於本機；確認儲存前不會修改試算表。</p>
         <details class="party-preview">
           <summary>預覽揪團訊息</summary>
           <pre id="party-message" aria-label="Discord 揪團訊息"></pre>
