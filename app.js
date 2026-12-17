@@ -153,13 +153,28 @@ function renderCalendarUI(raidSchedule) {
 
     raidSchedule.filter(function(r) { return r.date === dateStr; }).forEach(function(r) {
       const item = createEl('div', 'raid-item');
-      const titleText = r.time ? ('[' + r.time + '] ' + r.dungeon) : r.dungeon;
+      const statusText = r.missing || "";
+      let prefix = "";
+
+      // 根據「缺額狀態(備註)」自動切換左側線條顏色與狀態圖示
+      if (statusText.indexOf("滿") !== -1 || statusText.indexOf("正常") !== -1 || statusText.indexOf("成團") !== -1) {
+        item.style.borderLeftColor = "#10b981"; // 綠色直線 (正常出團/滿團)
+        prefix = "✅ ";
+      } else if (statusText.indexOf("缺") !== -1) {
+        item.style.borderLeftColor = "#f59e0b"; // 橘黃色直線 (缺人招募中)
+        prefix = "🔥 ";
+      } else if (statusText.indexOf("取消") !== -1 || statusText.indexOf("延") !== -1) {
+        item.style.borderLeftColor = "#6b7280"; // 灰色直線 (取消/延期)
+        item.style.opacity = "0.6";
+        prefix = "⏸️ ";
+      }
+
+      const titleText = prefix + (r.time ? ('[' + r.time + '] ' + r.dungeon) : r.dungeon);
       item.appendChild(createEl('span', 'raid-title', titleText));
       item.appendChild(createEl('span', 'raid-meta', r.missing + ' · RL: ' + r.rl));
       dayBox.appendChild(item);
     });
-    grid.appendChild(dayBox);
-  }
+
 }
 
 // 模組 B：職能名冊 (roster.html 專用)
