@@ -132,6 +132,13 @@
 
   <section>
     <div class="stats-bar" id="stats-bar"></div>
+    <!-- 1. 在 filter-bar 旁加上搜尋框 -->
+    <input type="text" id="name-search" placeholder="搜尋成員名稱..." style="padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); margin-bottom: 1rem;">
+    <!-- 2. 在原本的 member-list 上方插入 RL 專區容器 -->
+    <h3 style="margin: 1rem 0 0.75rem; font-size: 1.1rem;">👑 RL 專區</h3>
+    <div class="member-list" id="rl-list" style="margin-bottom: 2rem;"></div>
+    <h3 style="margin: 1rem 0 0.75rem; font-size: 1.1rem;">⚔️ 成員名冊</h3>
+    <!-- 保留你原本的 <div class="member-list" id="member-list"></div> -->
     <div class="filter-bar" id="filter-bar"></div>
     <div class="member-list" id="member-list"></div>
   </section>
