@@ -41,7 +41,11 @@ section { margin-bottom: 3.5rem; }
 .status-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .8rem; }
 .status-error { color: #fca5a5; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* 出團行事曆 */
+/* 出團行事曆：使用本機繁中友善字型，不依賴外部字型載入。 */
+section[aria-labelledby="calendar-title"] { font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
+section[aria-labelledby="calendar-title"] .section-header { margin-bottom: .9rem; }
+section[aria-labelledby="calendar-title"] .status-row { margin-bottom: .5rem; }
+section[aria-labelledby="calendar-title"] .section-sub:not(.status-error) { color: #9ca3af; }
 .calendar-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .calendar-pagination .outline-btn { white-space: nowrap; }
 .calendar-range { margin: -.5rem 0 .65rem; font-variant-numeric: tabular-nums; }
@@ -54,22 +58,23 @@ section { margin-bottom: 3.5rem; }
 .calendar-scroll { overflow-x: auto; min-width: 0; padding-bottom: .45rem; }
 .calendar-scroll:focus-visible { outline-offset: -2px; }
 .calendar-scroll-hint { display: none; margin: 0 0 .5rem; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; min-width: 840px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; min-width: 840px; }
 .calendar-grid:empty { min-width: 0; }
-.cal-weekday { text-align: center; color: var(--text-muted); font-size: .85rem; font-weight: 600; padding: .25rem 0; }
-.cal-weekday.weekend { color: #fca5a5; }
+.cal-weekday { text-align: center; color: #b8bec9; font-size: .85rem; font-weight: 500; padding: .15rem 0; }
 @media (max-width: 872px) { .calendar-scroll-hint { display: block; } }
-.cal-day { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: .75rem; min-height: 125px; display: flex; flex-direction: column; min-width: 0; }
-.cal-day.today { border-color: #fff; background: #20232a; }
-.cal-date { font-size: .8rem; color: var(--text-muted); margin-bottom: .5rem; display: flex; flex-wrap: wrap; gap: .2rem; justify-content: space-between; }
-.cal-day.today .cal-date { color: #fff; font-weight: 600; }
+.cal-day { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: .55rem; min-height: 95px; display: flex; flex-direction: column; min-width: 0; }
+.cal-day.today { border-color: #818cf8; background: #25283b; }
+.cal-date { font-size: .8rem; color: #b8bec9; margin-bottom: .35rem; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; justify-content: space-between; }
+.cal-date-label { font-variant-numeric: tabular-nums; }
+.cal-day.today .cal-date { color: #a5b4fc; font-weight: 600; }
+.cal-today-label { font-size: .7rem; font-weight: 500; }
 .raid-item { background: var(--bg-hover); border-left: 3px solid var(--accent); padding: .4rem .5rem; border-radius: 4px; margin-bottom: .4rem; font-size: .8rem; overflow-wrap: anywhere; }
 .raid-item.formed { border-left-color: #10b981; }
 .raid-item.recruiting { border-left-color: #f59e0b; }
 .raid-item.pf-recruiting { border-left-color: #60a5fa; }
 .raid-item.cancelled { border-left-color: #9ca3af; }
-.raid-title { font-weight: 600; color: #fff; display: block; }
-.raid-meta { color: var(--text-muted); font-size: .75rem; display: block; margin-top: 2px; }
+.raid-title { font-weight: 600; color: #e2e4e9; display: block; }
+.raid-meta { color: #9ca3af; font-size: .75rem; display: block; margin-top: 2px; }
 /* 副本攻略 */
 .guide-controls { margin-bottom: 1rem; }
 select, input[type="search"] { background: var(--bg-card); color: #fff; border: 1px solid var(--border); padding: .55rem 1rem; border-radius: 6px; font-size: .9rem; max-width: 100%; }

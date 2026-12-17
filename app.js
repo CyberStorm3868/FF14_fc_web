@@ -4,8 +4,8 @@
 const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=910884964&single=true&output=csv';
 const RAID_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=226490453&single=true&output=csv';
 const FC_TIME_ZONE = 'Asia/Taipei';
-const CALENDAR_WEEKS_BEFORE = 2;
-const CALENDAR_WEEKS_AFTER = 2;
+const CALENDAR_WEEKS_BEFORE = 1;
+const CALENDAR_WEEKS_AFTER = 1;
 const CALENDAR_PAGE_DAYS = (CALENDAR_WEEKS_BEFORE + 1 + CALENDAR_WEEKS_AFTER) * 7;
 const CALENDAR_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const FETCH_TIMEOUT_MS = 12000;
@@ -176,8 +176,8 @@ function parseRaidRows(rows, header = []) {
 }
 
 // 【行事曆】唯讀；不新增出團時間輸入或修改功能。
-// 以台灣時間本週的星期日為基準，顯示本週及前後各兩個完整星期。
-// 每次移動完整的 35 日，不重疊也不跳漏日期，每期固定星期日開始、星期六結束。
+// 以台灣時間本週的星期日為基準，顯示本週及前後各一個完整星期。
+// 每次移動完整的 21 日，不重疊也不跳漏日期，每期固定星期日開始、星期六結束。
 function calendarPageRange(anchor, pageIndex = 0) {
   const shift = pageIndex * CALENDAR_PAGE_DAYS;
   const start = offsetDay(anchor, -anchor.getUTCDay() - CALENDAR_WEEKS_BEFORE * 7 + shift);
@@ -194,8 +194,9 @@ function renderCalendarUI(raids, today = todayInFCZone(), anchor = today, pageIn
     raidsByDate.get(raid.date).push(raid);
   }
   const frag = document.createDocumentFragment();
-  CALENDAR_WEEKDAYS.forEach((weekday, index) => {
-    const label = createEl('div', `cal-weekday${index === 0 || index === 6 ? ' weekend' : ''}`, `星期${weekday}`);
+  CALENDAR_WEEKDAYS.forEach(weekday => {
+    const label = createEl('div', 'cal-weekday', weekday);
+    label.setAttribute('aria-label', `星期${weekday}`);
     frag.append(label);
   });
   let visibleRaids = 0;
@@ -205,8 +206,10 @@ function renderCalendarUI(raids, today = todayInFCZone(), anchor = today, pageIn
     dayBox.dataset.date = key;
     dayBox.dataset.weekday = String(date.getUTCDay());
     const header = createEl('div', 'cal-date');
-    header.append(createEl('span', '', `${date.getUTCMonth() + 1}/${date.getUTCDate()} (${CALENDAR_WEEKDAYS[date.getUTCDay()]})`));
-    if (isToday) header.append(createEl('span', '', '今天'));
+    const dateLabel = createEl('span', 'cal-date-label', `${date.getUTCMonth() + 1}/${date.getUTCDate()}`);
+    dateLabel.setAttribute('aria-label', `${key} 星期${CALENDAR_WEEKDAYS[date.getUTCDay()]}`);
+    header.append(dateLabel);
+    if (isToday) header.append(createEl('span', 'cal-today-label', '今天'));
     dayBox.append(header);
     for (const raid of raidsByDate.get(key) || []) {
       visibleRaids++;
