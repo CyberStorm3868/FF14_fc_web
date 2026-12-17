@@ -280,6 +280,12 @@ function copyMacro() {
   });
 }
 
-renderCalendar();
-loadAndRenderRoles();
-initGuides();
+if (document.getElementById('calendar-grid')) {
+  loadAndRenderCalendar(); // 若你尚未串接試算表排程，這裡維持 renderCalendar();
+}
+if (document.getElementById('stats-bar')) {
+  loadAndRenderRoles();
+}
+if (document.getElementById('raid-select')) {
+  initGuides();
+}
