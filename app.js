@@ -254,21 +254,27 @@ function renderGuide() {
   const viewer = document.getElementById('guide-viewer');
   viewer.innerHTML = '';
 
-  const img = createEl('img');
-  img.src = guide.image;
-  viewer.appendChild(img);
+  // 支援讀取多張圖片陣列
+  const imgList = guide.images || (guide.image ? [guide.image] : []);
+  imgList.forEach(function(src) {
+    const img = createEl('img');
+    img.src = src;
+    viewer.appendChild(img);
+  });
 
-  const macroBox = createEl('div', 'macro-box');
-  const copyBtn = createEl('button', 'copy-btn', '複製巨集');
-  copyBtn.onclick = function() {
-    navigator.clipboard.writeText(guide.macro).then(function() {
-      copyBtn.textContent = '已複製！';
-      setTimeout(function() { copyBtn.textContent = '複製巨集'; }, 1500);
-    });
-  };
-  macroBox.appendChild(copyBtn);
-  macroBox.appendChild(createEl('span', '', guide.macro));
-  viewer.appendChild(macroBox);
+  if (guide.macro) {
+    const macroBox = createEl('div', 'macro-box');
+    const copyBtn = createEl('button', 'copy-btn', '複製巨集');
+    copyBtn.onclick = function() {
+      navigator.clipboard.writeText(guide.macro).then(function() {
+        copyBtn.textContent = '已複製！';
+        setTimeout(function() { copyBtn.textContent = '複製巨集'; }, 1500);
+      });
+    };
+    macroBox.appendChild(copyBtn);
+    macroBox.appendChild(createEl('span', '', guide.macro));
+    viewer.appendChild(macroBox);
+  }
 }
 
 // 依頁面自動啟動對應模組
