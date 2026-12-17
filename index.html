@@ -13,11 +13,6 @@
       --text-main: #e2e4e9;
       --text-muted: #8b92a2;
       --accent: #5865F2;
-      --tank: #3b82f6;
-      --healer: #10b981;
-      --melee: #ef4444;
-      --ranged: #f59e0b;
-      --caster: #a855f7;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,6 +27,8 @@
 
     header {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
       justify-content: space-between;
       align-items: center;
       padding-bottom: 1.5rem;
@@ -39,16 +36,29 @@
       border-bottom: 1px solid var(--border);
     }
     header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.5px; }
+    .nav-group { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
     .dc-btn {
       background-color: var(--accent);
       color: #fff;
       text-decoration: none;
-      padding: 0.5rem 1rem;
+      padding: 0.45rem 0.95rem;
       border-radius: 6px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 500;
     }
     .dc-btn:hover { opacity: 0.85; }
+
+    .outline-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+    .outline-btn:hover { background: var(--bg-hover); }
 
     section { margin-bottom: 3.5rem; }
     .section-header {
@@ -60,7 +70,7 @@
     .section-title { font-size: 1.15rem; font-weight: 600; color: #fff; }
     .section-sub { font-size: 0.85rem; color: var(--text-muted); }
 
-    /* 1. 前後兩週出團行事曆 */
+    /* 出團行事曆 */
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.6rem; }
     @media (max-width: 768px) { .calendar-grid { grid-template-columns: repeat(2, 1fr); } }
     .cal-day {
@@ -86,42 +96,7 @@
     .raid-title { font-weight: 600; color: #fff; display: block; }
     .raid-meta { color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 2px; }
 
-    /* 2. 成員職能調查與統計 */
-    .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin-bottom: 1.2rem; }
-    @media (max-width: 600px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
-    .stat-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.8rem 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .stat-count { font-size: 1.25rem; font-weight: 700; }
-    .member-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
-    .member-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; }
-    .member-name { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
-    .role-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .tag { font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; font-weight: 500; background: rgba(255,255,255,0.06); }
-    .tag.tank { color: var(--tank); border: 1px solid rgba(59,130,246,0.3); }
-    .tag.healer { color: var(--healer); border: 1px solid rgba(16,185,129,0.3); }
-    .tag.melee { color: var(--melee); border: 1px solid rgba(239,68,68,0.3); }
-    .tag.ranged { color: var(--ranged); border: 1px solid rgba(245,158,11,0.3); }
-    .tag.caster { color: var(--caster); border: 1px solid rgba(168,85,247,0.3); }
-
-    .outline-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 0.4rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      text-decoration: none;
-    }
-    .outline-btn:hover { background: var(--bg-hover); }
-
-    /* 3. 懶人一圖流選擇器 */
+    /* 懶人一圖流選擇器 */
     .guide-controls { margin-bottom: 1rem; }
     select {
       background: var(--bg-card);
@@ -170,7 +145,13 @@
       <h1>倦鳥月港副本用資訊站</h1>
       <span class="section-sub">內部成員專用資訊板</span>
     </div>
-    <a href="https://discord.com/channels/1447612976462037206/1538173711751061534" target="_blank" class="dc-btn">前往 DC 副本揪團區 ↗</a>
+    <div class="nav-group">
+      <!-- 替換成你們的 Google 職能表單網址 -->
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSemF9tNtljob2QdA_83nCOzNX5fTM6CwdK7qXsE1jcyS1774A/viewform?usp=header" target="_blank" class="outline-btn">+ 登記我的職能</a>
+      <a href="roster.html" class="outline-btn">成員職能名冊</a>
+      <!-- 替換成你們的 DC 揪團頻道網址 -->
+      <a href="https://discord.com/channels/1447612976462037206/1538173711751061534" target="_blank" class="dc-btn">前往 DC 副本揪團區 ↗</a>
+    </div>
   </header>
 
   <section>
@@ -190,16 +171,6 @@
     </div>
     <div class="guide-viewer" id="guide-viewer"></div>
   </section>
-  
-  <section>
-    <div class="section-header">
-      <h2 class="section-title">成員可出戰職能統計</h2>
-      <a href="https://docs.google.com/forms/d/e/1FAIpQLSemF9tNtljob2QdA_83nCOzNX5fTM6CwdK7qXsE1jcyS1774A/viewform?usp=dialog" target="_blank" class="outline-btn">+ 登記 / 修改我的職能</a>
-    </div>
-    <div class="stats-bar" id="stats-bar"></div>
-    <div class="member-list" id="member-list"></div>
-  </section>
-  
 </div>
 
 <script src="app.js"></script>
