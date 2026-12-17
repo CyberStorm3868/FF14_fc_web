@@ -2,10 +2,10 @@
 // 【設定區】資料與網址設定
 // ==========================================
 
-// 1. 成員職能試算表 CSV 網址 (已保留你原本設定好的網址)
+// 1. 成員職能試算表 CSV 網址
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=910884964&single=true&output=csv";
 
-// 2. 出團排程試算表 CSV 網址 (若留空 ""，網頁會自動讀取下方的預設排程)
+// 2. 出團排程試算表 CSV 網址 (請將雙引號內替換為你的出團排程 CSV 網址)
 const RAID_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=226490453&single=true&output=csv";
 
 function getOffsetDate(days) {
@@ -17,11 +17,9 @@ function getOffsetDate(days) {
   return year + '-' + month + '-' + day;
 }
 
-// 預設出團排程 (當 RAID_CSV_URL 留空時顯示)
+// 預設出團排程 (當網址留空或讀取失敗時的備用資料)
 const defaultRaidSchedule = [
-  { date: getOffsetDate(0),  dungeon: "M6S 動物園練習", missing: "缺 1補 1遠敏", rl: "CyberS" },
-  { date: getOffsetDate(2),  dungeon: "極神坐騎刷刷團", missing: "缺 2DD", rl: "Alice" },
-  { date: getOffsetDate(5),  dungeon: "M5S-M6S 週二清CD", missing: "缺 1近戰", rl: "CyberS" }
+  { date: getOffsetDate(0), time: "21:00", dungeon: "M6S 動物園練習", missing: "缺 1補 1遠敏", rl: "CyberS" }
 ];
 
 // 3. 懶人一圖流與巨集資料庫
@@ -86,7 +84,6 @@ function normalizeDate(dateStr) {
   return parts[0] + '-' + String(parts[1]).padStart(2, '0') + '-' + String(parts[2]).padStart(2, '0');
 }
 
-// 自動將試算表的「下午 9:00:00」轉回乾淨的「21:00」，若填純文字則原樣保留
 function formatTime(timeStr) {
   if (!timeStr) return "";
   const s = timeStr.trim();
@@ -100,9 +97,9 @@ function formatTime(timeStr) {
   return s;
 }
 
-// 模組 A：行事曆
+// 模組 A：行事曆 (支援 5 欄：日期、集合時間、副本名稱、缺額狀態、RL)
 function initCalendar() {
-  if (!RAID_CSV_URL) {
+  if (!RAID_CSV_URL || RAID_CSV_URL.indexOf("http") !== 0) {
     renderCalendarUI(defaultRaidSchedule);
     return;
   }
@@ -134,10 +131,13 @@ function renderCalendarUI(raidSchedule) {
   const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
   const startOffset = -7, endOffset = 13;
 
-  const startDate = new Date(); startDate.setDate(today.getDate() + startOffset);
-  const endDate = new Date(); endDate.setDate(today.getDate() + endOffset);
-  document.getElementById('date-range-label').textContent =
-    (startDate.getMonth() + 1) + '/' + startDate.getDate() + ' ~ ' + (endDate.getMonth() + 1) + '/' + endDate.getDate();
+  const startDate = new Date();
+  startDate.setDate(today.getDate() + startOffset);
+  const endDate = new Date();
+  endDate.setDate(today.getDate() + endOffset);
+
+  const label = (startDate.getMonth() + 1) + '/' + startDate.getDate() + ' ~ ' + (endDate.getMonth() + 1) + '/' + endDate.getDate();
+  document.getElementById('date-range-label').textContent = label;
 
   for (let i = startOffset; i <= endOffset; i++) {
     const current = new Date();
@@ -160,6 +160,7 @@ function renderCalendarUI(raidSchedule) {
     });
     grid.appendChild(dayBox);
   }
+}
 
 // 模組 B：職能名冊 (roster.html 專用)
 function initRoles() {
