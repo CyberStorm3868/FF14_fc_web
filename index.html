@@ -39,13 +39,25 @@
     </section>
     <section aria-labelledby="guides-title">
       <div class="section-header">
-        <h2 class="section-title" id="guides-title">副本懶人一圖流與巨集</h2>
+        <h2 class="section-title" id="guides-title">副本攻略與巨集</h2>
+        <button type="button" class="outline-btn" id="guide-reload" disabled>重新讀取攻略</button>
       </div>
-      <div class="guide-controls">
-        <label class="sr-only" for="raid-select">選擇副本攻略</label>
-        <select id="raid-select"></select>
+      <div class="guide-controls guide-filter-row">
+        <div class="guide-field">
+          <label for="guide-category">分類</label>
+          <select id="guide-category" disabled><option value="">全部類型</option></select>
+        </div>
+        <div class="guide-field guide-duty-field">
+          <label for="raid-select">副本</label>
+          <select id="raid-select" disabled><option value="">正在載入…</option></select>
+        </div>
       </div>
-      <div class="guide-viewer" id="guide-viewer"></div>
+      <div class="guide-tabs" role="tablist" aria-label="攻略與巨集">
+        <button type="button" class="guide-tab active" id="guide-tab-images" role="tab" aria-selected="true" aria-controls="guide-viewer" disabled>攻略圖片</button>
+        <button type="button" class="guide-tab" id="guide-tab-macros" role="tab" aria-selected="false" aria-controls="guide-viewer" tabindex="-1" disabled>巨集</button>
+      </div>
+      <p class="section-sub guide-status" id="guide-status" role="status">正在載入攻略資料…</p>
+      <div class="guide-viewer" id="guide-viewer" role="tabpanel" aria-labelledby="guide-tab-images" aria-busy="true"></div>
     </section>
   </main>
 </div>

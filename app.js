@@ -16,21 +16,9 @@ const ROLE_TYPES = [
   { name: '遠敏', className: 'ranged' },
   { name: '魔法輸出', className: 'caster' }
 ];
-const raidGuides = [
-  {
-    id: 'U_TWoS',
-    title: '幻青龍塔位圖',
-    images: ['Unreal_The Wreath of Snakes_pos.png'],
-    macro: '/p 【升龍踩塔（北A基準）】\n/p 　MT/D1　　　ST/D2\n/p 　(左上)　▲　(右上)\n/p 　　　　 中心\n/p 　(左下)　　　(右下)\n/p 　H1/D3　　　H2/D4\n/p ※無點名踩塔，有黃圈點名閃開塔範圍'
-  },
-  {
-    id: 'm6s',
-    title: 'M6S 動物園階段 - 減傷與拉怪站位',
-    images: [],
-    note: '攻略草稿，站位圖尚未提供；巨集內容待 RL 確認。',
-    macro: '/p 【M6S 動物園分配】\n/p W1: MT接大怪 / ST拉小怪\n/p 死刑注意開大減傷'
-  }
-];
+// 設成新工作表的發布 CSV 網址後，網站即讀取 Google 試算表。
+const GUIDE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=1774932896&single=true&output=csv';
+const GUIDE_TEMPLATE_URL = 'guides.csv';
 
 // 【共用工具】
 const byId = id => document.getElementById(id);
@@ -46,12 +34,12 @@ function setStatus(el, message, isError = false) {
 }
 
 // 正確處理 UTF-8 BOM、逗號、引號跳脫、CRLF、引號欄位內換行。
-function parseCSV(input) {
+function parseCSV(input, trimCells = true) {
   const text = String(input).replace(/^\uFEFF/, '');
   const rows = [];
   let row = [], cell = '', state = 'plain';
-  const pushCell = () => { row.push(cell.trim()); cell = ''; state = 'plain'; };
-  const pushRow = () => { pushCell(); if (row.some(v => v !== '')) rows.push(row); row = []; };
+  const pushCell = () => { row.push(trimCells ? cell.trim() : cell); cell = ''; state = 'plain'; };
+  const pushRow = () => { pushCell(); if (row.some(v => v.trim() !== '')) rows.push(row); row = []; };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (state === 'quoted') {
@@ -79,7 +67,7 @@ function parseCSV(input) {
 
 // 保留現有欄位位置：成員表 B=名稱、C=職能；排程表 A:E=日期、時間、副本、缺額/狀態、RL。
 // 尚未取得實際表頭，因此不對欄名作推測；至少檢查欄數與資料格式。
-async function fetchCSV(url, minColumns) {
+async function fetchCSV(url, minColumns, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -90,9 +78,9 @@ async function fetchCSV(url, minColumns) {
     if (/text\/html|application\/json/i.test(contentType) || /^\s*<(?:!doctype|html|head|body|\?xml)/i.test(body.replace(/^\uFEFF/, ''))) {
       throw new Error('試算表回傳的內容不是 CSV，請確認發布設定');
     }
-    const rows = parseCSV(body);
+    const rows = parseCSV(body, options.trimCells !== false);
     if (!rows.length || rows[0].length < minColumns) throw new Error('CSV 表頭不足或試算表未發布');
-    return rows.slice(1);
+    return options.keepHeader ? rows : rows.slice(1);
   } finally {
     clearTimeout(timer);
   }
@@ -603,53 +591,213 @@ function reconcileParty() {
   partyFeedback(removed.length ? `名冊資料已更新，${removed.join('、')} 的原成員不再符合職能或已不在名冊中，已釋出。` : '可以開始編成隊伍。');
 }
 
-// 【副本攻略】
-function initGuides() {
-  const select = byId('raid-select');
-  select.replaceChildren(...raidGuides.map(guide => {
-    const option = createEl('option', '', guide.title);
-    option.value = guide.id;
-    return option;
-  }));
-  select.addEventListener('change', renderGuide);
+// 【副本攻略與巨集】以 Google 已發布 CSV 作為資料來源，兩個頁籤共用副本選取。
+const GUIDE_REQUIRED_HEADERS = ['分類','副本名稱','階段','類型','標題','內容'];
+const GUIDE_TYPES = ['圖片','巨集','說明'];
+function safeGuideImageSource(value) {
+  const src = String(value || '').trim();
+  if (!src || /[\u0000-\u001f\\]/.test(src)) return '';
+  // 只允許站內相對路徑或 HTTPS 直連圖片；不接受協定相對或執行型 URL。
+  if (/^https:\/\//i.test(src)) {
+    try {
+      const url = new URL(src);
+      return url.protocol === 'https:' && url.hostname ? src : '';
+    } catch { return ''; }
+  }
+  if (/^[a-z][a-z\d+.-]*:/i.test(src) || src.startsWith('/') || src.startsWith('#') || src.startsWith('?')) return '';
+  return src;
+}
+function normalizeGuideHeader(value) {
+  const header = String(value).trim();
+  // 允許工作表在內容欄表頭附上填寫提示（半形或全形括號）。
+  if (/^內容\s*[（(].*[）)]$/.test(header)) return '內容';
+  return header;
+}
+function parseGuideRows(rows) {
+  const headers = (rows[0] || []).map(normalizeGuideHeader);
+  for (const name of GUIDE_REQUIRED_HEADERS) {
+    if (headers.filter(header => header === name).length !== 1) throw new Error(`攻略試算表缺少或重複「${name}」欄位`);
+  }
+  const column = new Map(headers.map((header, index) => [header,index]));
+  const guides = new Map();
+  let skipped = 0;
+  for (const [index, row] of rows.slice(1).entries()) {
+    const field = name => String(row[column.get(name)] ?? '');
+    const category = field('分類').trim() || '未分類';
+    const title = field('副本名稱').trim();
+    const phase = field('階段').trim() || '通用';
+    const type = field('類型').trim();
+    const entryTitle = field('標題').trim() || type;
+    const original = field('內容').replace(/\r\n?/g, '\n');
+    const content = type === '圖片' ? safeGuideImageSource(original) : original;
+    const note = field('備註').trim();
+    const rawOrder = field('排序').trim();
+    const n = rawOrder ? Number(rawOrder) : Infinity;
+    const order = Number.isFinite(n) ? n : Infinity;
+    if (!title || !GUIDE_TYPES.includes(type) || !content.trim()) { skipped++; continue; }
+    const key = JSON.stringify([category,title]);
+    if (!guides.has(key)) guides.set(key,{id:key,category,title,phases:new Map()});
+    const guide = guides.get(key);
+    if (!guide.phases.has(phase)) guide.phases.set(phase,{title:phase,entries:[]});
+    guide.phases.get(phase).entries.push({type,title:entryTitle,content,note,order,index});
+  }
+  const entries = [...guides.values()].map(guide=>({...guide,phases:[...guide.phases.values()].map(phase=>({...phase,entries:phase.entries.sort((a,b)=>a.order-b.order||a.index-b.index)}))}));
+  return {guides:entries,skipped};
+}
+function guideTabPhases(guide, type) {
+  const accepted = type === 'macros' ? ['巨集'] : ['圖片','說明'];
+  return (guide?.phases || []).map(phase=>({...phase,entries:phase.entries.filter(entry=>accepted.includes(entry.type))})).filter(phase=>phase.entries.length);
+}
+function makeOption(label, value) {
+  const option=createEl('option','',label);
+  option.value=value;
+  return option;
+}
+let guideCatalog = null;
+let activeGuideTab = 'images';
+let guideControlsReady = false;
+function setGuideTabs(type) {
+  activeGuideTab = type === 'macros' ? 'macros' : 'images';
+  for(const name of ['images','macros']){
+    const button=byId(`guide-tab-${name}`);
+    const active=activeGuideTab===name;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-selected',String(active));
+    button.tabIndex=active?0:-1;
+  }
+  byId('guide-viewer').setAttribute('aria-labelledby',`guide-tab-${activeGuideTab}`);
+}
+function setGuideAvailability(ready) {
+  for(const id of ['guide-category','raid-select','guide-tab-images','guide-tab-macros'])byId(id).disabled=!ready;
+}
+function renderGuideOptions(wantedId='') {
+  const category=byId('guide-category').value;
+  const select=byId('raid-select');
+  const guides=(guideCatalog||[]).filter(guide=>!category||guide.category===category);
+  const options=guides.map(guide=>makeOption(guide.title,guide.id));
+  select.replaceChildren(...(options.length?options:[makeOption('目前沒有可用副本','')]));
+  select.value=guides.some(guide=>guide.id===wantedId)?wantedId:guides[0]?.id||'';
+  select.disabled=!guides.length;
   renderGuide();
 }
-function renderGuide() {
-  const guide = raidGuides.find(g => g.id === byId('raid-select').value);
-  const viewer = byId('guide-viewer');
-  viewer.replaceChildren();
-  if (!guide) { viewer.append(createEl('p', 'section-sub', '目前沒有可用攻略。')); return; }
-  const images = guide.images || (guide.image ? [guide.image] : []);
-  if (guide.note) viewer.append(createEl('p', 'section-sub guide-note', guide.note));
-  if (!images.length && !guide.note) viewer.append(createEl('p', 'section-sub guide-note', '攻略圖片尚未提供。'));
-  images.forEach((src, index) => {
-    const img = createEl('img');
-    img.alt = `${guide.title}（圖 ${index + 1}）`;
-    img.addEventListener('error', () => img.replaceWith(createEl('p', 'section-sub guide-note status-error', '無法載入攻略圖片，請向 RL 確認。')), { once: true });
-    img.src = src;
-    viewer.append(img);
-  });
-  if (guide.macro) {
-    const box = createEl('div', 'macro-box');
-    const toolbar = createEl('div', 'macro-toolbar');
-    const status = createEl('span', 'section-sub', '遊戲巨集');
-    status.setAttribute('role', 'status');
-    const copy = createEl('button', 'copy-btn', '複製巨集');
-    copy.type = 'button';
-    const macro = createEl('pre', 'macro-text', guide.macro);
-    copy.addEventListener('click', async () => {
-      try {
-        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard unavailable');
-        await navigator.clipboard.writeText(guide.macro);
-        status.textContent = '已複製！';
-      } catch {
-        status.textContent = '無法自動複製，請手動選取下方巨集文字。';
-      }
-    });
-    toolbar.append(status, copy);
-    box.append(toolbar, macro);
-    viewer.append(box);
+async function initGuides() {
+  const status=byId('guide-status'), viewer=byId('guide-viewer'), reload=byId('guide-reload');
+  const previousId=byId('raid-select').value,previousCategory=byId('guide-category').value;
+  if(!guideControlsReady){
+    guideControlsReady=true;
+    byId('guide-category').addEventListener('change',()=>renderGuideOptions(byId('raid-select').value));
+    byId('raid-select').addEventListener('change',renderGuide);
+    reload.addEventListener('click',initGuides);
+    for(const name of ['images','macros']){
+      const button=byId(`guide-tab-${name}`);
+      button.addEventListener('click',()=>{setGuideTabs(name);renderGuide();});
+      button.addEventListener('keydown',event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const next=event.key==='Home'?'images':event.key==='End'?'macros':name==='images'?'macros':'images';
+        setGuideTabs(next);renderGuide();byId(`guide-tab-${next}`).focus();
+      });
+    }
   }
+  guideCatalog=null;
+  viewer.setAttribute('aria-busy','true');
+  reload.disabled=true;
+  setGuideAvailability(false);
+  setStatus(status,'正在載入攻略資料…');
+  viewer.replaceChildren();
+  try{
+    const configured=Boolean(GUIDE_CSV_URL.trim());
+    const rows=await fetchCSV(configured?GUIDE_CSV_URL:GUIDE_TEMPLATE_URL,6,{keepHeader:true,trimCells:false});
+    const {guides,skipped}=parseGuideRows(rows);
+    if(!guides.length&&skipped)throw new Error('攻略資料列無法辨識');
+    guideCatalog=guides;
+    const categories=[...new Set(guides.map(guide=>guide.category))];
+    const category=byId('guide-category');
+    category.replaceChildren(makeOption('全部類型',''),...categories.map(name=>makeOption(name,name)));
+    category.value=categories.includes(previousCategory)?previousCategory:'';
+    setGuideAvailability(guides.length>0);
+    setGuideTabs(activeGuideTab);
+    renderGuideOptions(previousId);
+    const sourceNotice=configured?'':'尚未設定攻略試算表，以下為原有攻略範本。';
+    setStatus(status,`${sourceNotice}${guides.length?`共 ${guides.length} 個副本。`:'目前尚無攻略資料。'}${skipped?` ${skipped} 筆格式不完整的資料未顯示。`:''}`);
+  }catch(error){
+    guideCatalog=null;
+    setGuideAvailability(false);
+    setStatus(status,'攻略資料讀取失敗，請確認 CSV 發布連結及欄位格式後重試。',true);
+    viewer.replaceChildren(createEl('p','section-sub','暫時無法載入攻略圖片與巨集。'));
+    console.warn('攻略讀取失敗：',error.message);
+  }finally{
+    reload.disabled=false;
+    viewer.setAttribute('aria-busy','false');
+  }
+}
+function renderGuideImage(entry) {
+  const figure=createEl('figure','guide-figure');
+  const link=createEl('a','guide-image-link');
+  link.href=entry.content;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.setAttribute('aria-label',`開啟原圖：${entry.title}`);
+  const img=createEl('img');
+  img.alt=entry.title;
+  img.decoding='async';
+  img.addEventListener('error',()=>link.replaceWith(createEl('p','section-sub guide-note status-error','無法載入攻略圖片，請確認圖片網址或檔案路徑。')),{once:true});
+  img.src=entry.content;
+  link.append(img);
+  figure.append(link,createEl('figcaption','guide-caption',entry.title+'（點擊圖片開啟原圖）'));
+  if(entry.note)figure.append(createEl('p','section-sub guide-note',entry.note));
+  return figure;
+}
+function renderGuideText(entry) {
+  const box=createEl('div','guide-text-card');
+  box.append(createEl('h4','',entry.title),createEl('p','',entry.content));
+  if(entry.note)box.append(createEl('p','section-sub',entry.note));
+  return box;
+}
+function renderGuideMacro(entry) {
+  const box=createEl('div','macro-box guide-macro-card');
+  const toolbar=createEl('div','macro-toolbar');
+  const title=createEl('h4','guide-macro-title',entry.title);
+  const lineCount=entry.content.split('\n').length;
+  const status=createEl('span','section-sub guide-macro-meta',`${lineCount} 行`);
+  status.setAttribute('role','status');
+  const copy=createEl('button','copy-btn','複製巨集');
+  copy.type='button';
+  copy.setAttribute('aria-label',`複製巨集：${entry.title}`);
+  const macro=createEl('pre','macro-text',entry.content);
+  copy.addEventListener('click',async()=>{
+    try{
+      if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(entry.content);
+      status.textContent='已複製！';
+    }catch{
+      status.textContent='無法自動複製，請手動選取下方巨集文字。';
+    }
+  });
+  toolbar.append(title,status,copy);
+  box.append(toolbar,macro);
+  if(entry.note)box.append(createEl('p','section-sub guide-note',entry.note));
+  return box;
+}
+function renderGuide() {
+  const viewer=byId('guide-viewer');
+  viewer.replaceChildren();
+  if(guideCatalog===null)return;
+  const selected=guideCatalog.find(guide=>guide.id===byId('raid-select').value);
+  if(!selected){viewer.append(createEl('p','section-sub','目前沒有可用攻略。'));return;}
+  const phases=guideTabPhases(selected,activeGuideTab);
+  if(!phases.length){
+    viewer.append(createEl('p','section-sub',activeGuideTab==='macros'?'這個副本尚未提供巨集。':'這個副本尚未提供攻略圖片。'));
+    return;
+  }
+  const frag=document.createDocumentFragment();
+  for(const phase of phases){
+    const area=createEl('section','guide-phase');
+    area.append(createEl('h3','guide-phase-heading',phase.title));
+    for(const entry of phase.entries)area.append(entry.type==='圖片'?renderGuideImage(entry):entry.type==='巨集'?renderGuideMacro(entry):renderGuideText(entry));
+    frag.append(area);
+  }
+  viewer.replaceChildren(frag);
 }
 
 // 頁面載入後僅初始化該頁實際存在的功能。

@@ -133,3 +133,34 @@ select { width: min(100%, 400px); }
 .party-member-assigned { font-size: .75rem; color: #86efac; margin-top: .45rem; }
 @media (max-width: 900px) { .party-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 440px) { .party-grid { grid-template-columns: minmax(0,1fr); } .party-field { flex: 1 1 100%; } .party-actions button { flex: 1 1 100%; } }
+
+
+/* 攻略資料庫：副本分類、獨立圖片/巨集頁籤 */
+.guide-filter-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.guide-field { display: flex; flex-direction: column; flex: 0 1 220px; min-width: 0; gap: .25rem; }
+.guide-field label { font-size: .85rem; color: var(--text-muted); }
+.guide-duty-field { flex: 1 1 280px; }
+.guide-field select { width: 100%; max-width: 100%; min-width: 0; }
+.guide-tabs { display: flex; gap: .45rem; align-items: stretch; margin-bottom: .75rem; }
+.guide-tab { flex: 1 1 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; min-width: 0; padding: .65rem .75rem; color: var(--text-muted); font-weight: 500; }
+.guide-tab:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-main); }
+.guide-tab.active { border-color: #a78bfa; background: #302445; color: #fff; }
+.guide-status { margin-bottom: .75rem; overflow-wrap: anywhere; }
+.guide-viewer { text-align: left; }
+.guide-phase { margin: 0; }
+.guide-phase + .guide-phase { margin-top: 1.65rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+.guide-phase-heading { margin: 0 0 .8rem; font-size: 1.05rem; color: var(--text-main); overflow-wrap: anywhere; }
+.guide-figure { margin: .9rem 0 1.25rem; min-width: 0; text-align: center; }
+.guide-figure:last-child { margin-bottom: 0; }
+.guide-image-link { display: block; text-decoration: none; color: var(--text-main); border-radius: 6px; }
+.guide-figure img { margin: 0 auto .5rem; display: block; max-width: 100%; max-height: 850px; height: auto; object-fit: contain; }
+.guide-caption { font-size: .85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.guide-figure .guide-note { margin: .45rem 0 0; text-align: left; }
+.guide-text-card { border: 1px solid var(--border); background: var(--bg-main); border-radius: 6px; padding: .8rem; margin-bottom: .75rem; }
+.guide-text-card h4 { margin-bottom: .35rem; font-size: .95rem; }
+.guide-text-card p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.guide-macro-card + .guide-macro-card { margin-top: .8rem; }
+.guide-macro-title { flex: 1 1 160px; color: var(--text-main); font: 600 .9rem/1.5 system-ui,sans-serif; overflow-wrap: anywhere; }
+.guide-macro-meta { flex: 1 1 110px; min-width: 0; }
+.guide-macro-card .guide-note { margin: .6rem 0 0; }
+@media (max-width: 450px) { .guide-field { flex: 1 1 100%; } .guide-viewer { padding: .85rem; } }
