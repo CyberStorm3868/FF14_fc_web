@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成員職能名冊 - 倦鳥月港</title>
+  <style>
+    :root {
+      --bg-main: #121316;
+      --bg-card: #1b1d22;
+      --bg-hover: #252830;
+      --border: #2e323b;
+      --text-main: #e2e4e9;
+      --text-muted: #8b92a2;
+      --tank: #3b82f6;
+      --healer: #10b981;
+      --melee: #ef4444;
+      --ranged: #f59e0b;
+      --caster: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.5px; }
+    .section-sub { font-size: 0.85rem; color: var(--text-muted); }
+    .nav-group { display: flex; gap: 0.6rem; align-items: center; }
+
+    .outline-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+    .outline-btn:hover { background: var(--bg-hover); }
+
+    .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+    @media (max-width: 600px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-count { font-size: 1.25rem; font-weight: 700; }
+
+    .member-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
+    .member-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; }
+    .member-name { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
+    .role-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag { font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; font-weight: 500; background: rgba(255,255,255,0.06); }
+    .tag.tank { color: var(--tank); border: 1px solid rgba(59,130,246,0.3); }
+    .tag.healer { color: var(--healer); border: 1px solid rgba(16,185,129,0.3); }
+    .tag.melee { color: var(--melee); border: 1px solid rgba(239,68,68,0.3); }
+    .tag.ranged { color: var(--ranged); border: 1px solid rgba(245,158,11,0.3); }
+    .tag.caster { color: var(--caster); border: 1px solid rgba(168,85,247,0.3); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>成員可出戰職能名冊</h1>
+      <span class="section-sub">團長（RL）排人與候補參考名冊</span>
+    </div>
+    <div class="nav-group">
+      <!-- 替換成你們的 Google 職能表單網址 -->
+      <a href="https://forms.gle" target="_blank" class="outline-btn">+ 登記 / 修改我的職能</a>
+      <a href="index.html" class="outline-btn">← 返回資訊站首頁</a>
+    </div>
+  </header>
+
+  <section>
+    <div class="stats-bar" id="stats-bar"></div>
+    <div class="member-list" id="member-list"></div>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
