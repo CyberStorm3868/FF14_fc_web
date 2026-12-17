@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>成員職能名冊 - 倦鳥月港</title>
+  <title>RL專區 - 成員職能名冊</title>
   <style>
     :root {
       --bg-main: #121316;
@@ -43,6 +43,17 @@
     .section-sub { font-size: 0.85rem; color: var(--text-muted); }
     .nav-group { display: flex; gap: 0.6rem; align-items: center; }
 
+    .red-btn {
+      background-color: #dc2626;
+      color: #fff;
+      text-decoration: none;
+      padding: 0.45rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .red-btn:hover { opacity: 0.85; }
+
     .outline-btn {
       background: transparent;
       border: 1px solid var(--border);
@@ -67,6 +78,21 @@
     }
     .stat-count { font-size: 1.25rem; font-weight: 700; }
 
+    /* 職能篩選按鈕列 */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .filter-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover { background: var(--bg-hover); color: #fff; }
+    .filter-btn.active { background: #9333ea; border-color: #9333ea; color: #fff; font-weight: 500; }
+
     .member-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
     .member-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; }
     .member-name { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
@@ -84,18 +110,19 @@
 <div class="container">
   <header>
     <div>
-      <h1>成員可出戰職能名冊</h1>
-      <span class="section-sub">團長（RL）排人與候補參考名冊</span>
+      <h1>RL專區 · 成員可出戰職能名冊</h1>
+      <span class="section-sub">點擊下方職能標籤可快速篩選替補人選</span>
     </div>
     <div class="nav-group">
       <!-- 替換成你們的 Google 職能表單網址 -->
-      <a href="https://forms.gle" target="_blank" class="outline-btn">+ 登記 / 修改我的職能</a>
+      <a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=910884964&single=true&output=csv" target="_blank" class="red-btn">登記/更新我的職能</a>
       <a href="index.html" class="outline-btn">← 返回資訊站首頁</a>
     </div>
   </header>
 
   <section>
     <div class="stats-bar" id="stats-bar"></div>
+    <div class="filter-bar" id="filter-bar"></div>
     <div class="member-list" id="member-list"></div>
   </section>
 </div>
