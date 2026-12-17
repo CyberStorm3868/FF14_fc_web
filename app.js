@@ -6,7 +6,7 @@
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?output=csv";
 
 // 2. 出團排程試算表 CSV 網址 (若留空 ""，網頁會自動讀取下方的預設排程)
-const RAID_CSV_URL = "";
+const RAID_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?output=csv";
 
 function getOffsetDate(days) {
   const d = new Date();
