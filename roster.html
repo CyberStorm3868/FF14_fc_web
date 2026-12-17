@@ -4,146 +4,77 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RL專區 - 成員職能名冊</title>
-  <style>
-    :root {
-      --bg-main: #121316;
-      --bg-card: #1b1d22;
-      --bg-hover: #252830;
-      --border: #2e323b;
-      --text-main: #e2e4e9;
-      --text-muted: #8b92a2;
-      --tank: #3b82f6;
-      --healer: #10b981;
-      --melee: #ef4444;
-      --ranged: #f59e0b;
-      --caster: #a855f7;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      line-height: 1.6;
-      padding: 2rem 1rem;
-    }
-    .container { max-width: 1100px; margin: 0 auto; }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 1.5rem;
-      margin-bottom: 2.5rem;
-      border-bottom: 1px solid var(--border);
-    }
-    header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.5px; }
-    .section-sub { font-size: 0.85rem; color: var(--text-muted); }
-    .nav-group { display: flex; gap: 0.6rem; align-items: center; }
-
-    .red-btn {
-      background-color: #dc2626;
-      color: #fff;
-      text-decoration: none;
-      padding: 0.45rem 0.95rem;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      font-weight: 500;
-    }
-    .red-btn:hover { opacity: 0.85; }
-
-    .outline-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 0.45rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      text-decoration: none;
-    }
-    .outline-btn:hover { background: var(--bg-hover); }
-
-    .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
-    @media (max-width: 600px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
-    .stat-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.8rem 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .stat-count { font-size: 1.25rem; font-weight: 700; }
-
-    /* 職能篩選按鈕列 */
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.25rem;
-    }
-    .filter-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 0.4rem 0.9rem;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .filter-btn:hover { background: var(--bg-hover); color: #fff; }
-    .filter-btn.active {
-      background: #9333ea;
-      border-color: #9333ea;
-      color: #fff;
-      font-weight: 600;
-    }
-
-    .member-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
-    .member-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; }
-    .member-name { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
-    .role-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .tag { font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; font-weight: 500; background: rgba(255,255,255,0.06); }
-    .tag.tank { color: var(--tank); border: 1px solid rgba(59,130,246,0.3); }
-    .tag.healer { color: var(--healer); border: 1px solid rgba(16,185,129,0.3); }
-    .tag.melee { color: var(--melee); border: 1px solid rgba(239,68,68,0.3); }
-    .tag.ranged { color: var(--ranged); border: 1px solid rgba(245,158,11,0.3); }
-    .tag.caster { color: var(--caster); border: 1px solid rgba(168,85,247,0.3); }
-  </style>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-
 <div class="container">
   <header>
     <div>
       <h1>RL專區 · 成員可出戰職能名冊</h1>
-      <span class="section-sub">團長（RL）排人與候補篩選工具</span>
+      <p class="section-sub">團長（RL）排人與候補篩選工具</p>
     </div>
-    <div class="nav-group">
-      <!-- 替換成你們的 Google 職能表單網址 -->
-      <a href="https://docs.google.com/forms/d/e/1FAIpQLSemF9tNtljob2QdA_83nCOzNX5fTM6CwdK7qXsE1jcyS1774A/viewform?usp=header" target="_blank" class="red-btn">登記/更新我的職能</a>
+    <nav class="nav-group" aria-label="主要導覽">
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSemF9tNtljob2QdA_83nCOzNX5fTM6CwdK7qXsE1jcyS1774A/viewform?usp=header" target="_blank" rel="noopener noreferrer" class="red-btn">登記/更新我的職能</a>
       <a href="index.html" class="outline-btn">← 返回資訊站首頁</a>
-    </div>
+    </nav>
   </header>
-
-  <section>
-    <div class="stats-bar" id="stats-bar"></div>
-    <!-- 1. 在 filter-bar 旁加上搜尋框 -->
-    <input type="text" id="name-search" placeholder="搜尋成員名稱..." style="padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); margin-bottom: 1rem;">
-    <!-- 2. 在原本的 member-list 上方插入 RL 專區容器 -->
-    <h3 style="margin: 1rem 0 0.75rem; font-size: 1.1rem;">👑 RL 專區</h3>
-    <div class="member-list" id="rl-list" style="margin-bottom: 2rem;"></div>
-    <h3 style="margin: 1rem 0 0.75rem; font-size: 1.1rem;">⚔️ 成員名冊</h3>
-    <!-- 保留你原本的 <div class="member-list" id="member-list"></div> -->
-    <div class="filter-bar" id="filter-bar"></div>
-    <div class="member-list" id="member-list"></div>
-  </section>
+  <main>
+    <section aria-label="成員職能名冊">
+      <div class="status-row">
+        <p class="section-sub" id="roster-status" role="status">正在載入最新職能資料…</p>
+        <button type="button" class="outline-btn" id="roster-retry" hidden>重新載入</button>
+      </div>
+      <div class="stats-bar" id="stats-bar" aria-label="全體成員職能統計"></div>
+      <p class="section-sub stats-note">同一成員可登記多個職能，因此各職能人數加總不等於總人數。</p>
+      <section class="party-panel" aria-labelledby="party-title">
+        <div class="party-header">
+          <div>
+            <h2 class="section-title" id="party-title">八人隊伍編成</h2>
+            <p class="section-sub">坦克、治療依職能篩選；D1～D4 可選所有輸出成員，常用職能優先排列。</p>
+          </div>
+          <div class="party-progress" aria-label="目前編成人數">
+            <strong id="party-count">0 / 8</strong><span class="section-sub">人</span>
+          </div>
+        </div>
+        <progress id="party-progress" class="party-progress-bar" value="0" max="8" aria-label="隊伍編成進度"></progress>
+        <div class="party-toolbar">
+          <div class="party-field party-raid-field">
+            <label for="party-raid">副本名稱（選填）</label>
+            <input type="text" id="party-raid" maxlength="80" placeholder="例如：幻青龍、M6S" autocomplete="off" disabled>
+          </div>
+          <div class="party-field">
+            <label for="party-d2">D2 優先職能</label>
+            <select id="party-d2" disabled>
+              <option value="近戰輸出">近戰輸出（預設）</option>
+              <option value="遠敏">遠敏</option>
+              <option value="魔法輸出">魔法輸出</option>
+            </select>
+          </div>
+        </div>
+        <div class="party-grid" id="party-grid" aria-busy="true"></div>
+        <p class="section-sub party-missing" id="party-missing" role="status">正在載入可選成員…</p>
+        <div class="party-actions">
+          <button type="button" id="party-copy" class="purple-btn" disabled>複製 Discord 揪團訊息</button>
+          <button type="button" id="party-reset" class="outline-btn" disabled>清空隊伍</button>
+        </div>
+        <p class="section-sub" id="party-status" role="status">編成資料只供本機草稿使用，不會修改試算表。</p>
+        <details class="party-preview">
+          <summary>預覽揪團訊息</summary>
+          <pre id="party-message" aria-label="Discord 揪團訊息"></pre>
+        </details>
+      </section>
+      <label class="sr-only" for="name-search">搜尋成員名稱</label>
+      <input type="search" id="name-search" placeholder="搜尋成員名稱…" disabled>
+      <div class="filter-bar" id="filter-bar" role="group" aria-label="職能篩選"></div>
+      <div class="section-header roster-heading">
+        <h2>⚔️ 成員名冊</h2>
+        <span class="section-sub" role="status" id="member-count"></span>
+      </div>
+      <div class="member-list" id="member-list" aria-busy="true"></div>
+    </section>
+  </main>
 </div>
-
-<script src="app.js"></script>
+<noscript><p class="container status-row">請啟用 JavaScript 以讀取成員名冊。</p></noscript>
 </body>
 </html>
