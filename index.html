@@ -35,7 +35,10 @@
         <p class="section-sub" id="calendar-status" role="status">正在載入出團排程…</p>
         <button type="button" class="outline-btn" id="calendar-retry" hidden>重新載入</button>
       </div>
-      <div class="calendar-grid" id="calendar-grid" aria-busy="true"></div>
+      <p class="section-sub calendar-scroll-hint">小螢幕可左右滑動查看整週。</p>
+      <div class="calendar-scroll" role="region" aria-label="每週出團行事曆，可左右捲動" tabindex="0">
+        <div class="calendar-grid" id="calendar-grid" aria-busy="true"></div>
+      </div>
     </section>
     <section aria-labelledby="guides-title">
       <div class="section-header">
