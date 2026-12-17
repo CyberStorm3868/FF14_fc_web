@@ -80,9 +80,24 @@ function parseCSV(text) {
 
 function normalizeDate(dateStr) {
   if (!dateStr) return "";
-  const parts = dateStr.trim().split(/[-/]/);
-  if (parts.length !== 3) return dateStr.trim();
+  const pureDate = dateStr.trim().split(/\s+/)[0];
+  const parts = pureDate.split(/[-/]/);
+  if (parts.length !== 3) return pureDate;
   return parts[0] + '-' + String(parts[1]).padStart(2, '0') + '-' + String(parts[2]).padStart(2, '0');
+}
+
+// 自動將試算表的「下午 9:00:00」轉回乾淨的「21:00」，若填純文字則原樣保留
+function formatTime(timeStr) {
+  if (!timeStr) return "";
+  const s = timeStr.trim();
+  const match = s.match(/^(上午|下午)\s*(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (match) {
+    let hour = parseInt(match[2], 10);
+    if (match[1] === "下午" && hour < 12) hour += 12;
+    if (match[1] === "上午" && hour === 12) hour = 0;
+    return String(hour).padStart(2, '0') + ':' + match[3];
+  }
+  return s;
 }
 
 // 模組 A：行事曆
@@ -97,12 +112,13 @@ function initCalendar() {
       const rows = parseCSV(csvText);
       const list = [];
       for (let i = 1; i < rows.length; i++) {
-        if (!rows[i][0] || !rows[i][1]) continue;
+        if (!rows[i][0] || !rows[i][2]) continue;
         list.push({
           date: normalizeDate(rows[i][0]),
-          dungeon: rows[i][1],
-          missing: rows[i][2] || "招募中",
-          rl: rows[i][3] || "未指定"
+          time: formatTime(rows[i][1]),
+          dungeon: rows[i][2],
+          missing: rows[i][3] || "招募中",
+          rl: rows[i][4] || "未指定"
         });
       }
       renderCalendarUI(list);
@@ -137,13 +153,13 @@ function renderCalendarUI(raidSchedule) {
 
     raidSchedule.filter(function(r) { return r.date === dateStr; }).forEach(function(r) {
       const item = createEl('div', 'raid-item');
-      item.appendChild(createEl('span', 'raid-title', r.dungeon));
+      const titleText = r.time ? ('[' + r.time + '] ' + r.dungeon) : r.dungeon;
+      item.appendChild(createEl('span', 'raid-title', titleText));
       item.appendChild(createEl('span', 'raid-meta', r.missing + ' · RL: ' + r.rl));
       dayBox.appendChild(item);
     });
     grid.appendChild(dayBox);
   }
-}
 
 // 模組 B：職能名冊 (roster.html 專用)
 function initRoles() {
