@@ -289,12 +289,19 @@ async function initCalendar() {
 }
 
 // 【成員名冊】Map 避免特殊名稱變更物件原型。
+// 表單的正式選項「遠敏輸出」與網站的簡稱「遠敏」統一為同一職能。
+// 在名冊入口正規化，統計、篩選、編成資格及 DD 優先順位共用結果。
+const MEMBER_ROLE_ALIASES = new Map([['遠敏輸出', '遠敏']]);
+function normalizeMemberRole(value) {
+  const role = String(value).normalize('NFKC').trim();
+  return MEMBER_ROLE_ALIASES.get(role) || role;
+}
 function parseMemberRows(rows) {
   const members = new Map();
   let skipped = 0;
   for (const row of rows) {
     const name = row[1];
-    const roles = [...new Set(String(row[2] || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean))];
+    const roles = [...new Set(String(row[2] || '').split(/[,，、]/).map(normalizeMemberRole).filter(Boolean))];
     if (!name || !roles.length) { skipped++; continue; }
     // 維持原邏輯：同一完整名稱以試算表較後方的有效列為準。
     members.set(name, { name, roles });
