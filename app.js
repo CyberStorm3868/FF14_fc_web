@@ -3,6 +3,10 @@
 // 【設定區】沿用原本 Google 試算表及攻略來源。
 const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=910884964&single=true&output=csv';
 const RAID_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=226490453&single=true&output=csv';
+// v1.1.0 自助揪團需獨立部署，填入兩個網址後才啟用（不可放共用密碼）。
+const EVENT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbx1175C2QpAlF39IOHaiBsNmAlGByl0Bd89LrDbUx95i11-PqpamSw9XgyfAMQuVo5o/exec';
+const EVENT_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQVzfVyHZ8YuGepWrVd4qzEyMyanmTE5fceTfAPysH2lcfYpYrjnlyLWqwLHARgurUHY7mOCzPlg0fC/pub?gid=1766766894&single=true&output=csv';
+const EVENT_HEADERS = ['活動ID','日期','集合時間','活動名稱','聯絡人','備註','狀態','隊伍位置JSON','建立時間'];
 const FC_TIME_ZONE = 'Asia/Taipei';
 const CALENDAR_WEEKS_BEFORE = 1;
 const CALENDAR_WEEKS_AFTER = 1;
@@ -175,64 +179,146 @@ function parseRaidRows(rows, header = []) {
   return { raids, skipped };
 }
 
-// 【行事曆】唯讀；不新增出團時間輸入或修改功能。
-// 以台灣時間本週的星期日為基準，顯示本週及前後各一個完整星期。
-// 每次移動完整的 21 日，不重疊也不跳漏日期，每期固定星期日開始、星期六結束。
+// 【自助揪團】公開 CSV 只包含活動和遊戲角色名稱，不包含密碼或登入憑證。
+function eventPageUrl(params = {}, base = EVENT_WEBAPP_URL) {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(base)) return '';
+  const query = new URLSearchParams(params).toString();
+  return base + (query ? '?' + query : '');
+}
+function parseEventRows(rows) {
+  const header=rows[0]||[];
+  if(!EVENT_HEADERS.every((name,i)=>header[i]===name))throw new Error('自助揪團表頭不符');
+  const raids=[],used=new Set();let skipped=0;
+  for(const row of rows.slice(1)){
+    try {
+      const [id,rawDate,time,title,contact,note,status,rawSlots]=row;
+      const date=normalizeDate(rawDate);
+      if(!/^[0-9a-f-]{36}$/i.test(id)||used.has(id)||!date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||!title||!contact||!['自動','取消'].includes(status))throw Error('bad event');
+      const slots=JSON.parse(rawSlots);
+      if(!Array.isArray(slots)||slots.length<1||slots.length>24||!slots.every((s,i)=>s&&s.id==='slot-'+(i+1)&&typeof s.label==='string'&&s.label&&typeof s.member==='string'&&typeof s.custom==='string'&&['坦克','治療','近戰輸出','遠敏','魔法輸出','輸出','不限','自訂'].includes(s.role)))throw Error('bad slots');
+      const members=slots.map(s=>s.member).filter(Boolean);
+      if(new Set(members).size!==members.length)throw Error('duplicate member');
+      used.add(id);raids.push({eventId:id,date,time,dungeon:title,missing:note||'',rl:contact,slots,manualStatus:status==='取消'?'取消':''});
+    }catch(_){skipped++;}
+  }
+  return {raids,skipped};
+}
+function raidStatus(raid){
+  if(raid.slots){
+    if(raid.manualStatus==='取消')return {className:'cancelled',prefix:'⏸️ '};
+    return raid.slots.every(s=>s.member)?{className:'formed',prefix:'✅ '}:{className:'recruiting',prefix:'🔥 '};
+  }
+  return classifyRaidStatus(raid.missing,raid.party,raid.manualStatus);
+}
+// 取消僅從首頁行事曆隱藏；保留原始試算表、RL 編輯與活動管理紀錄。
+function isCancelledCalendarRaid(raid){
+  // 自助活動狀態及 RL 手動狀態優先，避免已重新開團但舊備註仍寫「取消」時被誤隱藏。
+  if(raid.slots || RAID_MANUAL_STATES.has(raid.manualStatus))return raid.manualStatus==='取消';
+  return /取消|不出團/.test(String(raid.missing||''));
+}
+function taipeiClock(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:FC_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const v=k=>parts.find(p=>p.type===k).value;
+  return {date:v('year')+'-'+v('month')+'-'+v('day'),time:v('hour')+':'+v('minute')};
+}
+function expiredRaid(raid,now=new Date()){
+  const clock=taipeiClock(now);
+  return raid.date<clock.date||(raid.date===clock.date&&timeSortValue(raid.time)!=='99:99'&&raid.time<=clock.time);
+}
+function foldExpiredRaids(raids,now=new Date()){
+  if(raids.length<=3)return {visible:raids,folded:[]};
+  const visible=[],folded=[];
+  for(const raid of raids){
+    const status=raidStatus(raid).className;
+    const unformed=status==='recruiting'||status==='pf-recruiting'||(status!=='formed'&&status!=='cancelled'&&Array.isArray(raid.party)&&raid.party.some(x=>!x));
+    (unformed&&expiredRaid(raid,now)?folded:visible).push(raid);
+  }
+  return {visible,folded};
+}
+
+// 【行事曆】每期固定三週、星期日開始、星期六結束。
 function calendarPageRange(anchor, pageIndex = 0) {
   const shift = pageIndex * CALENDAR_PAGE_DAYS;
   const start = offsetDay(anchor, -anchor.getUTCDay() - CALENDAR_WEEKS_BEFORE * 7 + shift);
   return { start, end: offsetDay(start, CALENDAR_PAGE_DAYS - 1), days: CALENDAR_PAGE_DAYS };
 }
-function renderCalendarUI(raids, today = todayInFCZone(), anchor = today, pageIndex = 0) {
+
+function renderCalendarRaid(raid,now=new Date()){
+  const status=raidStatus(raid);
+  const item=createEl('div',`raid-item ${status.className}`.trim());
+  const label=raid.manualStatus||({
+    formed:'已成團',recruiting:'招募中','pf-recruiting':'野團招募中',cancelled:'暫停'
+  }[status.className]||'已排程');
+  const topline=createEl('div','raid-topline');
+  topline.append(createEl('span','raid-time',raid.time||'時間待定'));
+  topline.append(createEl('span','raid-status',`${status.prefix}${label}`));
+  item.append(topline,createEl('span','raid-title',raid.dungeon));
+
+  // 聯絡人、備註分行，避免長字串被一整段資訊擠成數行。
+  const contact=createEl('div','raid-meta');
+  contact.append(createEl('span','raid-contact-label',raid.eventId?'聯絡人：':'RL：'),createEl('span','raid-contact-name',raid.rl));
+  item.append(contact);
+  const note=raid.missing!==label?raid.missing:'';
+  // 自助揪團的備註放進編成明細；原 RL 的缺額／備註維持直接可見。
+  if(note&&!raid.slots)item.append(createEl('p','raid-note',note));
+
+  if(raid.slots||raid.party){
+    const slots=raid.slots||raid.party.map((member,i)=>({label:ROSTER_COLUMN_NAMES[i],member}));
+    const count=slots.filter(s=>s.member).length;
+    const footer=createEl('div','raid-footer');
+    const details=createEl('details','raid-party');
+    const summaryClass=status.className==='formed'?'raid-party-full':status.className==='recruiting'?'raid-party-open':status.className==='pf-recruiting'?'raid-party-pf':'';
+    details.append(createEl('summary',summaryClass,`編成 ${count}/${slots.length} 人`));
+    if(raid.slots&&note)details.append(createEl('p','raid-detail-note',`備註：${note}`));
+    if(count<slots.length)details.append(createEl('p','raid-detail-note',`缺 ${slots.length-count} 人`));
+    const list=createEl('ul','raid-party-list');
+    for(const slot of slots){
+      const role=slot.role?`（${slot.role==='自訂'?slot.custom:slot.role}）`:'';
+      list.append(createEl('li','',`${slot.label}：${slot.member||'招募中'}${role}`));
+    }
+    details.append(list);footer.append(details);
+    if(raid.slots){
+      const href=eventPageUrl({id:raid.eventId});
+      if(href){
+        const link=createEl('a','event-calendar-link',expiredRaid(raid,now)||status.className==='cancelled'?'查看活動':'報名');
+        link.href=href;link.setAttribute('aria-label',`${link.textContent==='報名'?'查看／報名':'查看活動'}：${raid.dungeon}`);footer.append(link);
+      }
+    }
+    item.append(footer);
+  }
+  return item;
+}
+function renderCalendarUI(raids, today = todayInFCZone(), anchor = today, pageIndex = 0, now = new Date()) {
   const grid = byId('calendar-grid');
   const todayStr = dayKey(today);
   const { start, end, days } = calendarPageRange(anchor, pageIndex);
   byId('date-range-label').textContent = `${dayKey(start)} ~ ${dayKey(end)}（台灣時間）`;
   const raidsByDate = new Map();
   for (const raid of raids) {
+    if (isCancelledCalendarRaid(raid)) continue;
     if (!raidsByDate.has(raid.date)) raidsByDate.set(raid.date, []);
     raidsByDate.get(raid.date).push(raid);
   }
-  const frag = document.createDocumentFragment();
-  CALENDAR_WEEKDAYS.forEach(weekday => {
-    const label = createEl('div', 'cal-weekday', weekday);
-    label.setAttribute('aria-label', `星期${weekday}`);
-    frag.append(label);
+  const frag=document.createDocumentFragment();
+  CALENDAR_WEEKDAYS.forEach(weekday=>{
+    const label=createEl('div','cal-weekday',weekday);label.setAttribute('aria-label',`星期${weekday}`);frag.append(label);
   });
-  let visibleRaids = 0;
-  for (let i = 0; i < days; i++) {
-    const date = offsetDay(start, i), key = dayKey(date), isToday = key === todayStr;
-    const dayBox = createEl('div', isToday ? 'cal-day today' : 'cal-day');
-    dayBox.dataset.date = key;
-    dayBox.dataset.weekday = String(date.getUTCDay());
-    const header = createEl('div', 'cal-date');
-    const dateLabel = createEl('span', 'cal-date-label', `${date.getUTCMonth() + 1}/${date.getUTCDate()}`);
-    dateLabel.setAttribute('aria-label', `${key} 星期${CALENDAR_WEEKDAYS[date.getUTCDay()]}`);
+  let visibleRaids=0;
+  for(let i=0;i<days;i++){
+    const date=offsetDay(start,i),key=dayKey(date),isToday=key===todayStr;
+    const dayBox=createEl('div',isToday?'cal-day today':'cal-day');dayBox.dataset.date=key;dayBox.dataset.weekday=String(date.getUTCDay());
+    const header=createEl('div','cal-date');
+    const dateLabel=createEl('span','cal-date-label',`${date.getUTCMonth()+1}/${date.getUTCDate()}`);
+    dateLabel.setAttribute('aria-label',`${key} 星期${CALENDAR_WEEKDAYS[date.getUTCDay()]}`);
     header.append(dateLabel);
-    if (isToday) header.append(createEl('span', 'cal-today-label', '今天'));
+    if(isToday)header.append(createEl('span','cal-today-label','今天'));
+    const href=eventPageUrl({date:key});
+    if(href&&key>=todayStr){const add=createEl('a','event-day-add','＋');add.href=href;add.setAttribute('aria-label',`在 ${key} 新增活動`);header.append(add);}
     dayBox.append(header);
-    for (const raid of raidsByDate.get(key) || []) {
-      visibleRaids++;
-      const status = classifyRaidStatus(raid.missing, raid.party, raid.manualStatus);
-      const item = createEl('div', `raid-item ${status.className}`.trim());
-      item.append(createEl('span', 'raid-title', `${status.prefix}${raid.time ? `[${raid.time}] ` : ''}${raid.dungeon}`));
-      const label=raid.manualStatus||(raid.party?(status.className==='formed'?'已成團':status.className==='recruiting'?'招募中':''):'');
-      const meta=[label,raid.missing!==label?raid.missing:'',`RL: ${raid.rl}`].filter(Boolean).join(' · ');
-      item.append(createEl('span', 'raid-meta', meta));
-      if (raid.party) {
-        const count = raid.party.filter(Boolean).length;
-        const details = createEl('details', 'raid-party');
-        const summaryClass = status.className === 'formed' ? 'raid-party-full' : status.className === 'recruiting' ? 'raid-party-open' : status.className === 'pf-recruiting' ? 'raid-party-pf' : '';
-        details.append(createEl('summary', summaryClass, `編成 ${count}/8 人${count < 8 ? ` · 缺 ${8 - count} 人` : ''}`));
-        const list = createEl('ul', 'raid-party-list');
-        for (let i = 0; i < ROSTER_COLUMN_NAMES.length; i++) {
-          list.append(createEl('li', '', `${ROSTER_COLUMN_NAMES[i]}：${raid.party[i] || '招募中'}`));
-        }
-        details.append(list);
-        item.append(details);
-      }
-      dayBox.append(item);
-    }
+    const dayRaids=raidsByDate.get(key)||[],{visible,folded}=foldExpiredRaids(dayRaids,now);
+    visibleRaids+=dayRaids.length;
+    visible.forEach(raid=>dayBox.append(renderCalendarRaid(raid,now)));
+    if(folded.length){const details=createEl('details','expired-raids');details.append(createEl('summary','',`另有 ${folded.length} 筆過期未成團活動`));folded.forEach(raid=>details.append(renderCalendarRaid(raid,now)));dayBox.append(details);}
     frag.append(dayBox);
   }
   grid.replaceChildren(frag);
@@ -250,9 +336,9 @@ function setCalendarNavigationAvailability(enabled) {
 }
 function renderCalendarPage() {
   if (!calendarData || !calendarAnchor) return;
-  const { raids, skipped } = calendarData;
+  const { raids, skipped, eventWarning } = calendarData;
   const count = renderCalendarUI(raids, todayInFCZone(), calendarAnchor, calendarPageIndex);
-  setStatus(byId('calendar-status'), `${count ? `此期間共 ${count} 筆出團排程。` : '此期間尚無出團排程。'}${skipped ? ` ${skipped} 筆格式不完整的資料未顯示。` : ''}`);
+  setStatus(byId('calendar-status'), `${count ? `此期間共 ${count} 筆出團排程。` : '此期間尚無出團排程。'}${skipped ? ` ${skipped} 筆格式不完整的資料未顯示。` : ''}${eventWarning ? ' '+eventWarning : ''}`);
 }
 function changeCalendarPage(delta) {
   if (!calendarData || (delta !== -1 && delta !== 1)) return;
@@ -268,6 +354,7 @@ function resetCalendarPage() {
 async function initCalendar() {
   const grid = byId('calendar-grid'), status = byId('calendar-status'), retry = byId('calendar-retry');
   retry.hidden = true;
+  if(byId('calendar-refresh')){byId('calendar-refresh').hidden=false;byId('calendar-refresh').disabled=true;}
   calendarData = null;
   setCalendarNavigationAvailability(false);
   byId('date-range-label').textContent = '';
@@ -278,7 +365,15 @@ async function initCalendar() {
     const [header, ...rows] = await fetchCSV(RAID_CSV_URL, 5, {keepHeader:true});
     const { raids, skipped } = parseRaidRows(rows, header);
     if (!raids.length && skipped) throw new Error('排程資料格式無法辨識');
-    calendarData = { raids, skipped };
+    let combined=raids.slice(),totalSkipped=skipped,eventWarning='';
+    if(EVENT_CSV_URL.trim()){
+      try{
+        const result=parseEventRows(await fetchCSV(EVENT_CSV_URL,EVENT_HEADERS.length,{keepHeader:true}));
+        combined=combined.concat(result.raids);totalSkipped+=result.skipped;
+      }catch(error){eventWarning='自助揪團資料暫時無法讀取。';console.warn(error.message);}
+    }
+    combined.sort((a,b)=>a.date.localeCompare(b.date)||timeSortValue(a.time).localeCompare(timeSortValue(b.time)));
+    calendarData = { raids:combined, skipped:totalSkipped,eventWarning };
     calendarAnchor = todayInFCZone();
     calendarPageIndex = 0;
     renderCalendarPage();
@@ -291,9 +386,11 @@ async function initCalendar() {
     grid.replaceChildren();
     setStatus(status, '無法讀取出團排程，請稍後重試或向 RL 確認。', true);
     retry.hidden = false;
+    if(byId('calendar-refresh'))byId('calendar-refresh').hidden=true;
     console.warn('出團排程讀取失敗：', error.message);
   } finally {
     grid.setAttribute('aria-busy', 'false');
+    if(byId('calendar-refresh'))byId('calendar-refresh').disabled=false;
   }
 }
 
@@ -893,6 +990,9 @@ if (byId('calendar-grid')) {
   byId('calendar-next')?.addEventListener('click', () => changeCalendarPage(1));
   byId('calendar-today')?.addEventListener('click', resetCalendarPage);
   byId('calendar-retry').addEventListener('click', initCalendar);
+  byId('calendar-refresh')?.addEventListener('click', initCalendar);
+  const eventLink=byId('event-create');
+  if(eventLink){const href=eventPageUrl();eventLink.hidden=!href;if(href)eventLink.href=href;}
   initCalendar();
 }
 if (byId('stats-bar')) {

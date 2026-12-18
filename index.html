@@ -8,7 +8,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-<div class="container">
+<div class="container home-container">
   <header>
     <div>
       <h1>倦鳥月港副本用資訊站</h1>
@@ -24,7 +24,8 @@
     <section aria-labelledby="calendar-title">
       <div class="section-header">
         <h2 class="section-title" id="calendar-title">出團行事曆</h2>
-        <div class="calendar-pagination" role="group" aria-label="行事曆翻頁">
+        <div class="calendar-pagination" role="group" aria-label="行事曆操作">
+          <a class="purple-btn" id="event-create" hidden>＋ 新增活動</a>
           <button type="button" class="outline-btn" id="calendar-prev" disabled>‹ 上一期</button>
           <button type="button" class="outline-btn" id="calendar-today" disabled>回到今天</button>
           <button type="button" class="outline-btn" id="calendar-next" disabled>下一期 ›</button>
@@ -33,9 +34,10 @@
       <p class="section-sub calendar-range" id="date-range-label" role="status" aria-live="polite"></p>
       <div class="status-row">
         <p class="section-sub" id="calendar-status" role="status">正在載入出團排程…</p>
+        <button type="button" class="outline-btn" id="calendar-refresh">重新讀取</button>
         <button type="button" class="outline-btn" id="calendar-retry" hidden>重新載入</button>
       </div>
-      <p class="section-sub calendar-scroll-hint">小螢幕可左右滑動查看整週。</p>
+      <p class="section-sub calendar-scroll-hint">左右滑動查看整週。</p>
       <div class="calendar-scroll" role="region" aria-label="每週出團行事曆，可左右捲動" tabindex="0">
         <div class="calendar-grid" id="calendar-grid" aria-busy="true"></div>
       </div>

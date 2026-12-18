@@ -20,6 +20,10 @@ body {
   padding: 2rem 1rem;
 }
 .container { max-width: 1100px; margin: 0 auto; }
+/* 只加寬首頁，RL 專區維持原版面。 */
+.home-container { max-width: 1420px; }
+.home-container header { margin-bottom: 1.75rem; }
+.home-container section { margin-bottom: 2.5rem; }
 header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding-bottom: 1.5rem; margin-bottom: 2.5rem; border-bottom: 1px solid var(--border); }
 header h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: .5px; }
 .nav-group { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
@@ -45,7 +49,7 @@ section { margin-bottom: 3.5rem; }
 section[aria-labelledby="calendar-title"] { font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
 section[aria-labelledby="calendar-title"] .section-header { margin-bottom: .9rem; }
 section[aria-labelledby="calendar-title"] .status-row { margin-bottom: .5rem; }
-section[aria-labelledby="calendar-title"] .section-sub:not(.status-error) { color: #9ca3af; }
+section[aria-labelledby="calendar-title"] .section-sub:not(.status-error) { color: #b7c1d1; }
 .calendar-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .calendar-pagination .outline-btn { white-space: nowrap; }
 .calendar-range { margin: -.5rem 0 .65rem; font-variant-numeric: tabular-nums; }
@@ -58,23 +62,29 @@ section[aria-labelledby="calendar-title"] .section-sub:not(.status-error) { colo
 .calendar-scroll { overflow-x: auto; min-width: 0; padding-bottom: .45rem; }
 .calendar-scroll:focus-visible { outline-offset: -2px; }
 .calendar-scroll-hint { display: none; margin: 0 0 .5rem; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; min-width: 840px; }
+/* 保留三週七欄；較寬的日期欄避免中文和人數互相擠壓。 */
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; min-width: 1050px; }
 .calendar-grid:empty { min-width: 0; }
-.cal-weekday { text-align: center; color: #b8bec9; font-size: .85rem; font-weight: 500; padding: .15rem 0; }
-@media (max-width: 872px) { .calendar-scroll-hint { display: block; } }
-.cal-day { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: .55rem; min-height: 95px; display: flex; flex-direction: column; min-width: 0; }
-.cal-day.today { border-color: #818cf8; background: #25283b; }
-.cal-date { font-size: .8rem; color: #b8bec9; margin-bottom: .35rem; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; justify-content: space-between; }
-.cal-date-label { font-variant-numeric: tabular-nums; }
-.cal-day.today .cal-date { color: #a5b4fc; font-weight: 600; }
-.cal-today-label { font-size: .7rem; font-weight: 500; }
-.raid-item { background: var(--bg-hover); border-left: 3px solid var(--accent); padding: .4rem .5rem; border-radius: 4px; margin-bottom: .4rem; font-size: .8rem; overflow-wrap: anywhere; }
-.raid-item.formed { border-left-color: #10b981; }
-.raid-item.recruiting { border-left-color: #f59e0b; }
-.raid-item.pf-recruiting { border-left-color: #60a5fa; }
-.raid-item.cancelled { border-left-color: #9ca3af; }
-.raid-title { font-weight: 600; color: #e2e4e9; display: block; }
-.raid-meta { color: #9ca3af; font-size: .75rem; display: block; margin-top: 2px; }
+.cal-weekday { text-align: center; color: #c7ced9; font-size: .9rem; font-weight: 600; padding: .15rem 0; }
+@media (max-width: 1082px) { .calendar-scroll-hint { display: block; } }
+.cal-day { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: .5rem; min-height: 82px; display: flex; flex-direction: column; min-width: 0; gap: .45rem; }
+.cal-day.today { border-color: #818cf8; background: #222638; }
+.cal-date { font-size: .88rem; color: #c7ced9; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
+.cal-date-label { font-variant-numeric: tabular-nums; font-weight: 600; }
+.cal-day.today .cal-date { color: #c7d2fe; }
+.cal-today-label { font-size: .72rem; font-weight: 600; background: #373a59; border-radius: 4px; padding: .05rem .3rem; }
+.raid-item { --raid-tone: #bac5d8; background: #252932; border-left: 3px solid #79849b; padding: .5rem .5rem .45rem; border-radius: 5px; margin: 0; font-size: .82rem; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.raid-item.formed { --raid-tone: #86efac; border-left-color: #10b981; }
+.raid-item.recruiting { --raid-tone: #fcd38a; border-left-color: #f59e0b; }
+.raid-item.pf-recruiting { --raid-tone: #a6caff; border-left-color: #60a5fa; }
+.raid-item.cancelled { --raid-tone: #cbd5e1; border-left-color: #9ca3af; }
+.raid-topline { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .18rem .45rem; }
+.raid-time { color: #f1f5f9; font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.raid-status { color: var(--raid-tone); font-size: .72rem; font-weight: 600; }
+.raid-title { font-weight: 650; color: #f1f5f9; font-size: .91rem; line-height: 1.45; display: block; margin: .2rem 0 .3rem; }
+.raid-meta { color: #c1cad9; font-size: .78rem; line-height: 1.45; display: block; }
+.raid-contact-label { color: #aeb8c8; }
+.raid-note { color: #c5cdd9; font-size: .78rem; margin-top: .2rem; white-space: pre-wrap; }
 /* 副本攻略 */
 .guide-controls { margin-bottom: 1rem; }
 select, input[type="search"] { background: var(--bg-card); color: #fff; border: 1px solid var(--border); padding: .55rem 1rem; border-radius: 6px; font-size: .9rem; max-width: 100%; }
@@ -183,10 +193,24 @@ select { width: min(100%, 400px); }
 .save-btn { color: #fff; background: #047857; border: 1px solid #10b981; padding: .45rem .95rem; border-radius: 6px; font-size: .88rem; font-weight: 600; }
 .save-btn:not(:disabled):hover { background: #059669; }
 #party-publish-hint { margin-bottom: .3rem; }
-.raid-party { margin-top: .35rem; border-top: 1px solid var(--border); padding-top: .35rem; }
-.raid-party summary { cursor: pointer; font-weight: 600; }
-.raid-party-full { color: var(--healer); }
-.raid-party-open { color: var(--ranged); }
-.raid-party-pf { color: #93c5fd; }
-.raid-party-list { list-style: none; margin: .3rem 0 0; color: var(--text-muted); font-size: .73rem; }
-.raid-party-list li + li { margin-top: .15rem; }
+/* 行事曆的編成資訊：短摘要為主，展開後才顯示完整人員與備註。 */
+.raid-footer { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .55rem; margin-top: .4rem; padding-top: .3rem; border-top: 1px solid #3b414e; }
+.raid-party { min-width: 0; flex: 1 0 auto; }
+.raid-party[open] { flex-basis: 100%; }
+.raid-party summary { cursor: pointer; font-weight: 600; font-size: .78rem; color: #d4dce8; padding: .1rem 0; }
+.raid-party summary:hover { text-decoration: underline; }
+.raid-party summary.raid-party-full { color: #86efac; }
+.raid-party summary.raid-party-open { color: #fcd38a; }
+.raid-party summary.raid-party-pf { color: #a6caff; }
+.raid-detail-note { color: #c8d1de; font-size: .78rem; margin: .3rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.raid-party-list { list-style: none; margin: .3rem 0 .1rem; color: #c1cad9; font-size: .78rem; }
+.raid-party-list li + li { margin-top: .25rem; }
+
+/* v1.1.0 自助揪團 */
+.event-calendar-link { display: inline-block; color: #c7d2fe; background: #343e5e; border-radius: 4px; padding: .22rem .35rem; text-decoration: none; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.event-calendar-link:hover { background: #46527a; text-decoration: underline; }
+.event-day-add { margin-left: auto; color: #c7d2fe; font-size: 1.05rem; font-weight: 600; padding: 0 .25rem; text-decoration: none; line-height: 1.3; border-radius: 4px; }
+.event-day-add:hover { background: #394260; }
+.expired-raids { font-size: .78rem; color: #b7c1d1; margin-top: .2rem; overflow-wrap: anywhere; }
+.expired-raids summary { cursor: pointer; padding: .3rem .1rem; }
+.expired-raids .raid-item { margin-top: .35rem; }
