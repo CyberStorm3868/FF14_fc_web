@@ -214,3 +214,54 @@ select { width: min(100%, 400px); }
 .expired-raids { font-size: .78rem; color: #b7c1d1; margin-top: .2rem; overflow-wrap: anywhere; }
 .expired-raids summary { cursor: pointer; padding: .3rem .1rem; }
 .expired-raids .raid-item { margin-top: .35rem; }
+
+/* v1.1.1 攻略原圖檢視器：只影響攻略圖片，不改動行事曆或 RL 專區。 */
+.guide-image-link { cursor: zoom-in; }
+body.guide-zoom-open { overflow: hidden; }
+.guide-zoom-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0;
+  width: min(1600px, calc(100% - 2rem)); max-width: none;
+  height: calc(100% - 2rem); height: calc(100dvh - 2rem); max-height: none;
+  border: 1px solid #424857; border-radius: 12px;
+  background: #111318; color: var(--text-main); overflow: hidden;
+}
+.guide-zoom-dialog::backdrop { background: rgba(5,6,9,.89); }
+.guide-zoom-panel { width: 100%; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.guide-zoom-toolbar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; flex-shrink: 0;
+  padding: .75rem; border-bottom: 1px solid #303640; background: #1b1e25;
+}
+.guide-zoom-title { flex: 1 1 180px; min-width: 0; font-size: 1rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.guide-zoom-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; min-width: 0; }
+.guide-zoom-btn {
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  border: 1px solid #424857; border-radius: 6px; background: #252a34; color: #e2e8f0;
+  font-size: .85rem; font-weight: 550; line-height: 1.3; padding: .5rem .65rem;
+  text-decoration: none; min-height: 36px;
+}
+.guide-zoom-btn:hover:not(:disabled) { background: #363d4c; }
+.guide-zoom-btn[aria-pressed="true"] { background: #39446a; border-color: #8594cc; color: #fff; }
+.guide-zoom-btn:focus-visible { outline-offset: 1px; }
+.guide-zoom-level { min-width: 3.7rem; text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; color: #d0d8e5; }
+.guide-zoom-close { margin-left: auto; background: #35313d; border-color: #605165; }
+.guide-zoom-viewport {
+  flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; position: relative;
+  background: #0a0c10; scrollbar-gutter: stable; overscroll-behavior: contain;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.guide-zoom-viewport.dragging { cursor: grabbing; }
+.guide-zoom-viewport:focus-visible { outline-offset: -2px; }
+.guide-zoom-stage { display: flex; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; }
+.guide-zoom-image { display: block; flex-shrink: 0; max-width: none; max-height: none; margin: 0; border: 0; object-fit: contain; -webkit-user-drag: none; }
+.guide-zoom-message { color: #c4cbd8; padding: 1rem; font-size: .9rem; }
+.guide-zoom-hint { flex-shrink: 0; color: #b0b9ca; background: #171a20; font-size: .75rem; padding: .35rem .75rem; text-align: center; }
+@media (max-width: 700px) {
+  .guide-zoom-dialog { width: 100%; height: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .guide-zoom-toolbar { padding: .5rem max(.5rem,env(safe-area-inset-right)) .5rem max(.5rem,env(safe-area-inset-left)); gap: .45rem; }
+  .guide-zoom-title { flex: 1 1 0; font-size: .95rem; }
+  .guide-zoom-close { order: 1; }
+  .guide-zoom-controls { order: 2; flex: 1 0 100%; gap: .3rem; }
+  .guide-zoom-btn { min-height: 40px; font-size: .82rem; padding: .45rem .55rem; }
+  .guide-zoom-level { min-width: 3rem; }
+  .guide-zoom-hint { padding-bottom: max(.35rem,env(safe-area-inset-bottom)); }
+}

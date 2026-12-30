@@ -915,20 +915,201 @@ async function initGuides() {
     viewer.setAttribute('aria-busy','false');
   }
 }
+// 【攻略圖片檢視器】倍率以原圖尺寸為 100%；長圖可一鍵符合寬度。
+const GUIDE_ZOOM_MAX=4;
+const GUIDE_ZOOM_STEP=1.25;
+function guideFitScale(width,height,viewWidth,viewHeight,widthOnly=false){
+  if(!(width>0&&height>0&&viewWidth>0&&viewHeight>0))return 1;
+  return Math.min(1,viewWidth/width,widthOnly?Infinity:viewHeight/height);
+}
+function guideZoomScale(requested,fit){
+  return Math.max(fit,Math.min(GUIDE_ZOOM_MAX,Number.isFinite(requested)?requested:fit));
+}
+function guideZoomLabel(scale){
+  const percent=scale*100;
+  return (percent<1?Number(percent.toFixed(2)):Math.round(percent))+'%';
+}
+function guideZoomScroll(scroll,oldStart,oldSize,newStart,newSize,oldAnchor,newAnchor){
+  const fraction=oldSize>0?Math.max(0,Math.min(1,(oldAnchor-oldStart)/oldSize)):.5;
+  return scroll+newStart+newSize*fraction-newAnchor;
+}
+function openGuideZoom(entry,trigger){
+  const dialog=createEl('dialog','guide-zoom-dialog');
+  // 舊瀏覽器不支援 dialog 時，維持原本新分頁開啟圖片的行為。
+  if(typeof dialog.showModal!=='function')return false;
+  dialog.setAttribute('aria-label',`攻略圖片：${entry.title}`);
+  const panel=createEl('div','guide-zoom-panel');
+  const toolbar=createEl('div','guide-zoom-toolbar');
+  const title=createEl('h2','guide-zoom-title',entry.title);
+  const controls=createEl('div','guide-zoom-controls');
+  const button=(text,label=text)=>{
+    const b=createEl('button','guide-zoom-btn',text);
+    b.type='button';b.setAttribute('aria-label',label);return b;
+  };
+  const minus=button('−','縮小圖片'),plus=button('＋','放大圖片');
+  const level=createEl('output','guide-zoom-level','—');
+  level.setAttribute('aria-live','polite');
+  const fitButton=button('適合視窗'),widthButton=button('適合寬度'),actualButton=button('原始大小');
+  const original=createEl('a','guide-zoom-btn guide-zoom-original','原圖 ↗');
+  original.href=entry.content;original.target='_blank';original.rel='noopener noreferrer';
+  const closeButton=button('關閉 ×','關閉圖片檢視器');
+  closeButton.className+=' guide-zoom-close';
+  controls.append(minus,level,plus,fitButton,widthButton,actualButton,original);
+  toolbar.append(title,controls,closeButton);
+  const viewport=createEl('div','guide-zoom-viewport');
+  viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','可拖曳與縮放的攻略圖片');
+  const stage=createEl('div','guide-zoom-stage');
+  const image=createEl('img','guide-zoom-image');
+  image.alt=entry.title;image.draggable=false;image.decoding='async';image.hidden=true;
+  const message=createEl('p','guide-zoom-message','正在載入原圖…');
+  message.setAttribute('role','status');
+  stage.append(image,message);viewport.append(stage);
+  const hint=createEl('p','guide-zoom-hint','滾輪或雙指縮放 · 拖曳移動圖片 · Esc 關閉');
+  panel.append(toolbar,viewport,hint);dialog.append(panel);
+  let scale=1,mode='fit',ready=false,disposed=false;
+  const pointers=new Map();
+  const fit=(widthOnly=false)=>guideFitScale(image.naturalWidth,image.naturalHeight,viewport.clientWidth,viewport.clientHeight,widthOnly);
+  function syncControls(){
+    for(const b of [minus,plus,fitButton,widthButton,actualButton])b.disabled=!ready;
+    if(ready){
+      minus.disabled=scale<=fit()+1e-8;
+      plus.disabled=scale>=GUIDE_ZOOM_MAX-1e-8;
+      level.textContent=guideZoomLabel(scale);
+    }
+    fitButton.setAttribute('aria-pressed',String(mode==='fit'));
+    widthButton.setAttribute('aria-pressed',String(mode==='width'));
+    actualButton.setAttribute('aria-pressed',String(mode==='actual'));
+  }
+  function applyScale(next){
+    if(!ready)return;
+    scale=guideZoomScale(next,fit());
+    image.style.width=Math.max(1,image.naturalWidth*scale)+'px';
+    image.style.height=Math.max(1,image.naturalHeight*scale)+'px';
+  }
+  function center(){
+    const rect=viewport.getBoundingClientRect();
+    return {x:rect.left+viewport.clientWidth/2,y:rect.top+viewport.clientHeight/2};
+  }
+  function zoomAt(next,from=center(),to=from){
+    if(!ready||disposed)return;
+    mode='manual';
+    const before=image.getBoundingClientRect();
+    applyScale(next);
+    const after=image.getBoundingClientRect();
+    viewport.scrollLeft=guideZoomScroll(viewport.scrollLeft,before.left,before.width,after.left,after.width,from.x,to.x);
+    viewport.scrollTop=guideZoomScroll(viewport.scrollTop,before.top,before.height,after.top,after.height,from.y,to.y);
+    syncControls();
+  }
+  function setMode(next){
+    if(!ready||disposed)return;
+    mode=next;
+    const desired=()=>next==='fit'?fit():next==='width'?fit(true):1;
+    applyScale(desired());
+    // 直向長圖剛出現捲軸時，重新量一次可用寬度。
+    applyScale(desired());
+    viewport.scrollLeft=0;viewport.scrollTop=0;syncControls();
+  }
+  function onResize(){
+    if(!ready||disposed)return;
+    if(mode==='manual')zoomAt(scale);else setMode(mode);
+  }
+  minus.addEventListener('click',()=>zoomAt(scale/GUIDE_ZOOM_STEP));
+  plus.addEventListener('click',()=>zoomAt(scale*GUIDE_ZOOM_STEP));
+  fitButton.addEventListener('click',()=>setMode('fit'));
+  widthButton.addEventListener('click',()=>setMode('width'));
+  actualButton.addEventListener('click',()=>setMode('actual'));
+  closeButton.addEventListener('click',()=>dialog.close());
+  viewport.addEventListener('wheel',event=>{
+    if(!ready)return;
+    event.preventDefault();
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1);
+    if(!delta)return;
+    zoomAt(scale*Math.exp(-Math.max(-300,Math.min(300,delta))*.0025),{x:event.clientX,y:event.clientY});
+  },{passive:false});
+  viewport.addEventListener('keydown',event=>{
+    if(!ready)return;
+    if(['+','=','-','−','0'].includes(event.key)){
+      event.preventDefault();
+      if(event.key==='0')setMode('fit');else zoomAt(scale*(event.key==='-'||event.key==='−'?1/GUIDE_ZOOM_STEP:GUIDE_ZOOM_STEP));
+    }
+  });
+  const point=event=>({x:event.clientX,y:event.clientY});
+  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  viewport.addEventListener('pointerdown',event=>{
+    if(!ready||event.button!==0||pointers.size>=2||!stage.contains(event.target))return;
+    event.preventDefault();
+    viewport.focus({preventScroll:true});
+    pointers.set(event.pointerId,point(event));
+    try{viewport.setPointerCapture(event.pointerId);}catch{}
+    viewport.classList.add('dragging');
+  });
+  viewport.addEventListener('pointermove',event=>{
+    if(!pointers.has(event.pointerId))return;
+    event.preventDefault();
+    const previous=pointers.get(event.pointerId),next=point(event);
+    if(pointers.size===1){
+      viewport.scrollLeft+=previous.x-next.x;
+      viewport.scrollTop+=previous.y-next.y;
+    }else{
+      const other=[...pointers].find(([id])=>id!==event.pointerId)[1];
+      const oldDistance=distance(previous,other),newDistance=distance(next,other);
+      if(oldDistance>0&&newDistance>0)zoomAt(scale*newDistance/oldDistance,mid(previous,other),mid(next,other));
+    }
+    pointers.set(event.pointerId,next);
+  });
+  const release=event=>{
+    pointers.delete(event.pointerId);
+    if(!pointers.size)viewport.classList.remove('dragging');
+  };
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,release);
+  function loaded(){
+    if(disposed||ready||!image.naturalWidth||!image.naturalHeight)return;
+    ready=true;image.hidden=false;message.hidden=true;setMode('fit');
+  }
+  image.addEventListener('load',loaded);
+  image.addEventListener('error',()=>{
+    if(disposed)return;
+    ready=false;image.hidden=true;message.hidden=false;
+    message.textContent='無法載入原圖，請確認圖片路徑或開啟原圖。';level.textContent='—';syncControls();
+  });
+  dialog.addEventListener('close',()=>{
+    disposed=true;pointers.clear();
+    window.removeEventListener('resize',onResize);
+    document.body.classList.remove('guide-zoom-open');
+    dialog.remove();
+    if(trigger?.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+  syncControls();
+  document.body.append(dialog);
+  try{dialog.showModal();}catch{dialog.remove();return false;}
+  document.body.classList.add('guide-zoom-open');
+  window.addEventListener('resize',onResize);
+  closeButton.focus({preventScroll:true});
+  image.src=entry.content;
+  // 若原圖已快取，不需等待下一次 load。
+  if(image.complete&&image.naturalWidth)loaded();
+  return true;
+}
 function renderGuideImage(entry) {
   const figure=createEl('figure','guide-figure');
   const link=createEl('a','guide-image-link');
   link.href=entry.content;
   link.target='_blank';
   link.rel='noopener noreferrer';
-  link.setAttribute('aria-label',`開啟原圖：${entry.title}`);
+  link.setAttribute('aria-label',`放大攻略圖片：${entry.title}`);
+  link.addEventListener('click',event=>{
+    // Ctrl/Cmd/Shift/中鍵或舊瀏覽器保留原始連結行為。
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button>0)return;
+    if(openGuideZoom(entry,link))event.preventDefault();
+  });
   const img=createEl('img');
   img.alt=entry.title;
   img.decoding='async';
   img.addEventListener('error',()=>link.replaceWith(createEl('p','section-sub guide-note status-error','無法載入攻略圖片，請確認圖片網址或檔案路徑。')),{once:true});
   img.src=entry.content;
   link.append(img);
-  figure.append(link,createEl('figcaption','guide-caption',entry.title+'（點擊圖片開啟原圖）'));
+  figure.append(link,createEl('figcaption','guide-caption',entry.title+'（點擊圖片放大）'));
   if(entry.note)figure.append(createEl('p','section-sub guide-note',entry.note));
   return figure;
 }
